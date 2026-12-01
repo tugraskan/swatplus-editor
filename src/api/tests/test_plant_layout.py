@@ -9,6 +9,7 @@ from database import lib, plant_layout
 from database.project import base, basin, config, init, lum
 from database.project.hru_parm_db import Plants_plt as Plant
 from fileio.hru_parm_db import Plants_plt
+from helpers import swat_version
 
 
 class PlantLayoutTest(unittest.TestCase):
@@ -101,13 +102,13 @@ class PlantLayoutTest(unittest.TestCase):
     def test_release_version_detection(self):
         for label in ('rev. 62', '62.0.0', 'REV. 62.0.1 (gfortran)', '61.2.0'):
             with self.subTest(label=label):
-                self.assertTrue(plant_layout.uses_legacy_format(label))
+                self.assertTrue(swat_version.is_62_0_1_or_older(label))
         for label in (None, 'plants-58col', '62.0.1-dev', '62.0.2', '62.1.0'):
             with self.subTest(label=label):
-                self.assertFalse(plant_layout.uses_legacy_format(label))
-        self.assertTrue(plant_layout.uses_legacy_format(None, r'C:\SWAT\swatplus-62.0.1-ifo-win_amd64-Rel.exe'))
-        self.assertFalse(plant_layout.uses_legacy_format('rev. 62.0.1', 'swatplus-62.1.0-ifx-lin_x86_64-Rel'))
-        self.assertFalse(plant_layout.uses_legacy_format(None, 'swatplus-plants-58col-ifx-win_amd64-Rel.exe'))
+                self.assertFalse(swat_version.is_62_0_1_or_older(label))
+        self.assertTrue(swat_version.is_62_0_1_or_older(None, r'C:\SWAT\swatplus-62.0.1-ifo-win_amd64-Rel.exe'))
+        self.assertFalse(swat_version.is_62_0_1_or_older('rev. 62.0.1', 'swatplus-62.1.0-ifx-lin_x86_64-Rel'))
+        self.assertFalse(swat_version.is_62_0_1_or_older(None, 'swatplus-plants-58col-ifx-win_amd64-Rel.exe'))
 
     def test_import_validates_whole_file_and_keeps_existing_plant_id(self):
         self.export()

@@ -56,14 +56,15 @@ class CarbonExportTest(unittest.TestCase):
         self.assertEqual(basin.Carbon_bsn.get().init_seq, 0.95)
 
     def test_legacy_carbon_layout(self):
+        config.File_cio.update(file_name="custom").where(config.File_cio.order_in_class == 3).execute()
         self.export_basin("62.0.1", plant_format="candidate")
-        _, header, values = (self.output / "carbon.bsn").read_text().splitlines()
+        _, header, values = (self.output / "custom").read_text().splitlines()
         self.assertEqual(header.split()[0], "init_seq")
         self.assertEqual(header.split()[22], "n_act_frac")
         self.assertEqual(header.split()[-1], "mathers_method")
         self.assertEqual(len(values.split()), 28)
         self.assertEqual(float(values.split()[0]), 0.95)
-        self.assertTrue((self.output / "carbon_lyr.bsn").is_file())
+        self.assertTrue((self.output / "custom_lyr.bsn").is_file())
 
     def test_carbon_disabled_skips_both_files(self):
         basin.Codes_bsn.update(carbon=0).execute()

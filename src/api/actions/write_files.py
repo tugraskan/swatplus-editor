@@ -9,7 +9,7 @@ from database.project.climate import Weather_file
 from database.project.salts import Salt_module
 
 from fileio import connect, exco, dr, recall, climate, channel, aquifer, hydrology, reservoir, hru, lum, soils, init, routing_unit, regions, salts, simulation, hru_parm_db, config, ops, structural, decision_table, basin, change, water_rights, gwflow
-from helpers import utils
+from helpers import utils, swat_version as model_version
 
 import sys
 import argparse
@@ -33,9 +33,9 @@ class WriteFiles(ExecutableApi):
 		self.plants_reference_file = plants_reference
 		if plant_format == 'legacy' and plants_reference:
 			sys.exit('A 58-column reference file cannot be used with --plant_format=legacy.')
-		self.legacy_swat_format = plant_layout.uses_legacy_format(swat_version, swat_executable)
+		self.use_62_0_1_layout = model_version.is_62_0_1_or_older(swat_version, swat_executable)
 		self.write_candidate_plants = (plant_format == 'candidate' or bool(plants_reference) or
-									   (plant_format is None and not self.legacy_swat_format))
+									   (plant_format is None and not self.use_62_0_1_layout))
 		self.plants_reference = {}
 
 		try:
@@ -615,11 +615,9 @@ class WriteFiles(ExecutableApi):
 		if carbon_bsn_file != NULL_FILE:
 			self.update_file_status(prog, carbon_bsn_file)
 			carbon = basin.Carbon_bsn(os.path.join(self.__dir, carbon_bsn_file), self.__version, self.__swat_version)
-			carbon.write(legacy=self.legacy_swat_format)
-			layer_file = 'carbon_lyr.bsn'
-			if not self.legacy_swat_format:
-				stem, dot, extension = carbon_bsn_file.rpartition('.')
-				layer_file = f'{stem}_lyr{dot}{extension}' if stem else f'{carbon_bsn_file}_lyr.bsn'
+			carbon.write(use_62_0_1_layout=self.use_62_0_1_layout)
+			stem, dot, extension = carbon_bsn_file.rpartition('.')
+			layer_file = f'{stem}_lyr{dot}{extension}' if stem else f'{carbon_bsn_file}_lyr.bsn'
 			basin.Carbon_lyr_bsn(os.path.join(self.__dir, layer_file), self.__version, self.__swat_version).write()
 
 	def write_hydrology(self, start_prog, allocated_prog):

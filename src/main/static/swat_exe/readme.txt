@@ -1,4 +1,21 @@
-By default, we ship SWAT+ Editor with the official stable release.
+The Windows and Linux x64 bundles on dev default to the SWAT+ plant-format release
+candidate. SWAT+ 62.0.1 remains available for older projects.
+
+Candidate source commit
+c32bcd39af03645d0c9a7e75d8d4c5786bf8cea6
+https://github.com/tugraskan/swatplus_ug/commit/c32bcd39af03645d0c9a7e75d8d4c5786bf8cea6
+
+Windows x64
+GNU Fortran 12.2, static runtime, Release build. The Windows GNU Release build
+uses the same Fortran dialect and floating-point flags as GNU Release on Linux
+(no debug bounds checks, floating-point traps or signaling NaNs). The model
+source is unchanged.
+SHA-256 89f3c934a5dbb0da4df2f054ab902609217769bcce453635d44257d1db3533d2
+
+Linux x64
+GNU build from the pinned source run, linked statically.
+https://github.com/tugraskan/swatplus_ug/actions/runs/46734800916
+SHA-256 eb676a0794b204b7101b2f2b8304543d46fa046ae7913330240dddaa2e93e018
 
 If you would like to provide your own SWAT+ model version, you may copy your executable files into this folder, then open the exe-options.csv file and add a new row with the description and file name of your custom executable.
 

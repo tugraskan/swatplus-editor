@@ -589,10 +589,13 @@
 		if (isSwat) {
 			currentPid = runProcess.runSwatProc(inputDir, exeFile);
 		} else {
+			pendingApiOutput = '';
 			currentPid = runProcess.runApiProc('runmodel', 'swatplus_api', args||[]);
 		}
 		if (currentPid != null) data.task.currentPids.push(currentPid);
 	}
+
+	let pendingApiOutput = '';
 
 	let listeners:any = {
 		stdout: undefined,
@@ -605,9 +608,14 @@
 
 	function initRunProcessHandlers() {
 		listeners.stdout = runProcess.processStdout('runmodel', (stdData:any) => {
-			data.task.progress = runProcess.getApiOutput(stdData);
-			if (Array.isArray(data.task.progress.plant_review)) {
-				data.page.completed.plantReview = data.task.progress.plant_review;
+			const lines = (pendingApiOutput + stdData).split(/\r?\n/);
+			pendingApiOutput = lines.pop() ?? '';
+			for (const line of lines) {
+				if (!line.trim()) continue;
+				data.task.progress = runProcess.getApiOutput(line);
+				if (Array.isArray(data.task.progress.plant_review)) {
+					data.page.completed.plantReview = data.task.progress.plant_review;
+				}
 			}
 		});
 

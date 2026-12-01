@@ -1,8 +1,8 @@
 ### SWAT+ Editor (next release)
 
-- Write 58-column plants.plt files automatically for SWAT+ builds that use the new plant format. The first export fills the new fields in existing projects and identifies plants that received defaults for review.
+- Write 58-column plants.plt files for the bundled SWAT+ model. The first export fills the new fields in existing projects and identifies plants that received defaults for review.
 - Import 58-column plants.plt files from the Plants screen. Existing plant IDs and project references are preserved.
-- Selecting SWAT+ 62.0.1 or an earlier release retains the legacy plant format.
+- Export basin carbon and carbon layers in the formats the bundled SWAT+ model reads.
 - Remove the green bean (grbn) plant and its dedicated land-use preset from new-project defaults. Existing projects retain their plant records.
 
 ### SWAT+ Editor 4.1.0

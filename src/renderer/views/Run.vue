@@ -344,7 +344,7 @@
 	async function refreshExeOptions() {
 		data.exeOptions = await runProcess.getSwatExeOptions();
 		if (data.exeOptions === null || data.exeOptions.length === 0) {
-			data.page.error = 'No SWAT+ executable options found. It is possible your install is corrupted. Please try reinstalling the application.';
+			data.page.error = 'This Editor build has no SWAT+ executable for your platform.';
 		}
 
 		if (!data.exeOptions.some((x:any) => x.fileName === data.selection.exeFile)) {
@@ -371,7 +371,7 @@
 
 			data.exeOptions = await runProcess.getSwatExeOptions();
 			if (data.exeOptions === null || data.exeOptions.length === 0) {
-				throw new Error('No SWAT+ executable options found. It is possible your install is corrupted. Please try reinstalling the application.');
+				throw new Error('This Editor build has no SWAT+ executable for your platform.');
 			}
 			data.selection.exeFile = data.exeOptions.find((x:any) => x.fileName === data.config.swat_exe_filename)?.fileName 
 				|| data.exeOptions.find((x:any) => x.isDefault)?.fileName || data.exeOptions[0]?.fileName || '';
@@ -503,8 +503,7 @@
 		let args = [
 			'write_files', 
 			'--project_db_file='+ currentProject.projectDb,
-			'--swat_version='+ selectedExeDescription.value,
-			'--swat_exe_file='+ data.selection.exeFile
+			'--swat_version='+ selectedExeDescription.value
 		];
 
 		const installedReference = utilities.getDatabaseInstallPath();

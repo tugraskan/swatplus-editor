@@ -9,7 +9,7 @@ from database.project.climate import Weather_file
 from database.project.salts import Salt_module
 
 from fileio import connect, exco, dr, recall, climate, channel, aquifer, hydrology, reservoir, hru, lum, soils, init, routing_unit, regions, salts, simulation, hru_parm_db, config, ops, structural, decision_table, basin, change, water_rights, gwflow
-from helpers import utils, swat_version as model_version
+from helpers import utils
 
 import sys
 import argparse
@@ -22,7 +22,7 @@ NULL_FILE = "null"
 
 class WriteFiles(ExecutableApi):
 	def __init__(self, project_db_file, swat_version, ignored_files=[], ignored_cio_files=[], custom_cio_files=[], plants_reference=None,
-				 plant_format=None, plant_reference_db=None, swat_executable=None):
+				 plant_reference_db=None):
 		self.__abort = False
 		SetupProjectDatabase.init(project_db_file)
 		self.project_db_file = project_db_file
@@ -31,24 +31,17 @@ class WriteFiles(ExecutableApi):
 		self.ignored_cio_files = ignored_cio_files if ignored_cio_files is not None else []
 		self.custom_cio_files = custom_cio_files if custom_cio_files is not None else []
 		self.plants_reference_file = plants_reference
-		if plant_format == 'legacy' and plants_reference:
-			sys.exit('A 58-column reference file cannot be used with --plant_format=legacy.')
-		self.use_62_0_1_layout = model_version.is_62_0_1_or_older(swat_version, swat_executable)
-		self.write_candidate_plants = (plant_format == 'candidate' or bool(plants_reference) or
-									   (plant_format is None and not self.use_62_0_1_layout))
-		self.plants_reference = {}
 
 		try:
 			config = Project_config.get()
-			if self.write_candidate_plants:
-				if Codes_bsn.select().where(Codes_bsn.event != 0).exists():
-					sys.exit('This Editor writes 58 plant columns. NAM projects with event enabled require 59.')
-				if plants_reference:
-					self.plants_reference = hru_parm_db.Plants_plt.read_candidate_reference(plants_reference)
-				else:
-					configured_reference = utils.full_path(project_db_file, config.reference_db) if config.reference_db else None
-					self.plants_reference = (plant_layout.reference_from_database(configured_reference)
-											 or plant_layout.reference_from_database(plant_reference_db))
+			if Codes_bsn.select().where(Codes_bsn.event != 0).exists():
+				sys.exit('This Editor writes 58 plant columns. NAM projects with event enabled require 59.')
+			if plants_reference:
+				self.plants_reference = hru_parm_db.Plants_plt.read_reference(plants_reference)
+			else:
+				configured_reference = utils.full_path(project_db_file, config.reference_db) if config.reference_db else None
+				self.plants_reference = (plant_layout.reference_from_database(configured_reference)
+										 or plant_layout.reference_from_database(plant_reference_db))
 			
 			input_files_dir = utils.full_path(project_db_file, config.input_files_dir).replace("\\","/")
 			if not os.path.exists(input_files_dir):
@@ -615,7 +608,7 @@ class WriteFiles(ExecutableApi):
 		if carbon_bsn_file != NULL_FILE:
 			self.update_file_status(prog, carbon_bsn_file)
 			carbon = basin.Carbon_bsn(os.path.join(self.__dir, carbon_bsn_file), self.__version, self.__swat_version)
-			carbon.write(use_62_0_1_layout=self.use_62_0_1_layout)
+			carbon.write()
 			stem, dot, extension = carbon_bsn_file.rpartition('.')
 			layer_file = f'{stem}_lyr{dot}{extension}' if stem else f'{carbon_bsn_file}_lyr.bsn'
 			basin.Carbon_lyr_bsn(os.path.join(self.__dir, layer_file), self.__version, self.__swat_version).write()
@@ -748,10 +741,9 @@ class WriteFiles(ExecutableApi):
 			if self.plants_reference_file and os.path.exists(plant_file) and os.path.samefile(self.plants_reference_file, plant_file):
 				raise ValueError('Choose a plant reference file outside the input files being written.')
 			writer = hru_parm_db.Plants_plt(plant_file, self.__version, self.__swat_version)
-			reference = self.plants_reference if self.write_candidate_plants else None
-			fallbacks = writer.write(candidate_format=self.write_candidate_plants, candidate_reference=reference)
+			fallbacks = writer.write(reference=self.plants_reference)
 			if fallbacks:
-				self.emit_progress(prog, 'Review candidate plant defaults for: ' + ', '.join(fallbacks),
+				self.emit_progress(prog, 'Review plant defaults for: ' + ', '.join(fallbacks),
 								   plant_review=fallbacks)
 
 		prog += prog_step

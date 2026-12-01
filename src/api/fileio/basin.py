@@ -64,12 +64,9 @@ class Carbon_bsn(BaseFileModel):
 	def read(self):
 		pass
 
-	def write(self, use_62_0_1_layout=False):
+	def write(self):
 		codes_bsn = db.Codes_bsn.get_or_none()
 		if codes_bsn is None or codes_bsn.carbon != 2:
-			return
-		if use_62_0_1_layout:
-			self.write_default_table(db.Carbon_bsn, True)
 			return
 
 		table = db.Carbon_bsn

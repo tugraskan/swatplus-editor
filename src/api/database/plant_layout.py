@@ -11,9 +11,8 @@ FIELDS = (*REPLACEMENTS.values(), *TAIL[:3], 'plant_class')
 DEFAULTS = (0.03, 0.2, 0.75, 0.2, 0.12, 0.12, 0.12, 'none')
 LEGACY_FIELDS = ('usle_c_min', 'frac_sw_gro', 'rsd_pctcov', 'rsd_covfac')
 REVIEW = 'plant_58_review'
-NO_LEGACY = 'plant_58_no_legacy_values'
 COLUMNS = {**dict.fromkeys(FIELDS[:7], 'REAL'), 'plant_class': 'TEXT',
-           REVIEW: 'INTEGER NOT NULL DEFAULT 0', NO_LEGACY: 'INTEGER NOT NULL DEFAULT 0'}
+           REVIEW: 'INTEGER NOT NULL DEFAULT 0'}
 MISSING = ' OR '.join(f'{column} IS NULL' for column in FIELDS)
 ASSIGN_FIELDS = ', '.join(f'{column} = ?' for column in FIELDS)
 SELECT_FIELDS = ', '.join(FIELDS)
@@ -52,7 +51,7 @@ def reference_from_database(db_file):
 
 
 def migrate(db_file, reference):
-    """Populate the new fields in place. Preserve ids, legacy fields and saved candidate edits."""
+    """Populate the new fields in place. Preserve plant IDs and saved values."""
     with closing(connect(db_file)) as connection, connection:
         connection.execute('BEGIN IMMEDIATE')
         ensure_columns(connection)
@@ -67,7 +66,7 @@ def migrate(db_file, reference):
                                (*values, int(matched is None), plant_id))
 
 
-def candidate_rows(db_file, fields):
+def project_rows(db_file, fields):
     with closing(connect(db_file, read_only=True)) as connection:
         if not set(COLUMNS) <= columns(connection):
             raise ValueError('The project has not initialized its 58-column plant fields.')
@@ -99,21 +98,9 @@ def import_records(db_file, records):
                 connection.execute(f'UPDATE plants_plt SET {assignments}, {REVIEW} = 0 WHERE id = ?',
                                    (*(record[field] for field in fields), matches[0]))
             else:
-                # Old schemas require the legacy columns to be non-null. Protect these rows
-                # from being exported to a version that would use the placeholder values.
-                values = {**record, **dict.fromkeys(LEGACY_FIELDS, 0), NO_LEGACY: 1}
+                # The project schema requires values in these retired columns.
+                values = {**record, **dict.fromkeys(LEGACY_FIELDS, 0)}
                 fields = ', '.join(values)
                 placeholders = ', '.join('?' for _ in values)
                 connection.execute(f'INSERT INTO plants_plt ({fields}) VALUES ({placeholders})',
                                    tuple(values.values()))
-
-
-def check_legacy_export(db_file):
-    with closing(connect(db_file, read_only=True)) as connection:
-        if NO_LEGACY not in columns(connection):
-            return
-        names = [row[0] for row in connection.execute(
-            f'SELECT name FROM plants_plt WHERE {NO_LEGACY} = 1 ORDER BY name')]
-    if names:
-        raise ValueError('These plants only have 58-column values. Select the release-candidate plant export: '
-                         + ', '.join(names))

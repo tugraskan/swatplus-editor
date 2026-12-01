@@ -32,13 +32,13 @@ class CarbonExportTest(unittest.TestCase):
         for order, filename in enumerate(("null", "null", "carbon.bsn"), 1):
             config.File_cio.create(classification=classification, order_in_class=order, file_name=filename)
 
-    def export_basin(self, version, **options):
-        writer = WriteFiles(str(self.project), version, **options)
+    def export_basin(self, version):
+        writer = WriteFiles(str(self.project), version)
         writer.write_basin(0, 3)
 
     def test_release_carbon_layout_and_layer_precision(self):
         config.File_cio.update(file_name="custom.bsn").where(config.File_cio.order_in_class == 3).execute()
-        self.export_basin("62.1.0", plant_format="legacy")
+        self.export_basin("62.1.0")
         _, header, values = (self.output / "custom.bsn").read_text().splitlines()
         self.assertEqual(header.split(), (
             "init_litter init_microb init_slow init_passive koc_c solc_ratio till_eff_days "
@@ -54,17 +54,6 @@ class CarbonExportTest(unittest.TestCase):
         self.assertEqual(float(first_layer.split()[1]), 0.000012)
         self.assertEqual(float(second_layer.split()[1]), 0.00001212)
         self.assertEqual(basin.Carbon_bsn.get().init_seq, 0.95)
-
-    def test_legacy_carbon_layout(self):
-        config.File_cio.update(file_name="custom").where(config.File_cio.order_in_class == 3).execute()
-        self.export_basin("62.0.1", plant_format="candidate")
-        _, header, values = (self.output / "custom").read_text().splitlines()
-        self.assertEqual(header.split()[0], "init_seq")
-        self.assertEqual(header.split()[22], "n_act_frac")
-        self.assertEqual(header.split()[-1], "mathers_method")
-        self.assertEqual(len(values.split()), 28)
-        self.assertEqual(float(values.split()[0]), 0.95)
-        self.assertTrue((self.output / "custom_lyr.bsn").is_file())
 
     def test_carbon_disabled_skips_both_files(self):
         basin.Codes_bsn.update(carbon=0).execute()

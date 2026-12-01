@@ -53,7 +53,7 @@ class RunAll(ExecutableApi):
 			Time_sim.update_and_exec(day_start, year_start, day_end, year_end, 0)
 
 		# Write input files
-		write_api = WriteFiles(project_db, swat_version, swat_executable=swat_exe)
+		write_api = WriteFiles(project_db, swat_version)
 		write_api.write()
 
 		# Run the model

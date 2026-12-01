@@ -1,5 +1,4 @@
-The Windows and Linux x64 bundles on dev default to the SWAT+ plant-format release
-candidate. SWAT+ 62.0.1 remains available for older projects.
+The Editor dev branch bundles the SWAT+ plant-format release candidate.
 
 Candidate source commit
 c32bcd39af03645d0c9a7e75d8d4c5786bf8cea6

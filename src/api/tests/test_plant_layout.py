@@ -9,7 +9,6 @@ from database import lib, plant_layout
 from database.project import base, basin, config, init, lum
 from database.project.hru_parm_db import Plants_plt as Plant
 from fileio.hru_parm_db import Plants_plt
-from helpers import swat_version
 
 
 class PlantLayoutTest(unittest.TestCase):
@@ -59,7 +58,7 @@ class PlantLayoutTest(unittest.TestCase):
         plant_layout.migrate(self.reference, {'corn': self.reference_values})
 
     def rows(self):
-        rows, review = plant_layout.candidate_rows(self.project, Plants_plt.candidate_fields())
+        rows, review = plant_layout.project_rows(self.project, Plants_plt.plant_fields())
         return {row['name']: dict(row) for row in rows}, review
 
     def export(self, version='plants-58col'):
@@ -69,14 +68,14 @@ class PlantLayoutTest(unittest.TestCase):
 
     def write_import(self, records):
         path = self.root / 'import.plt'
-        fields = Plants_plt.candidate_fields()
-        lines = [' '.join(Plants_plt.format_candidate_field(field, record[field]) for field in fields)
+        fields = Plants_plt.plant_fields()
+        lines = [' '.join(Plants_plt.format_field(field, record[field]) for field in fields)
                  for record in records]
-        path.write_text('title\n' + ' '.join(Plants_plt.candidate_header()) + '\n' +
+        path.write_text('title\n' + ' '.join(Plants_plt.plant_header()) + '\n' +
                         '\n'.join(lines) + '\n', encoding='utf-8')
         return path
 
-    def test_candidate_export_upgrades_in_place_and_is_idempotent(self):
+    def test_export_upgrades_in_place_and_is_idempotent(self):
         output = self.export('rev. 62.1.0')
         first, review = self.rows()
         self.assertEqual(review, ['custom'])
@@ -87,28 +86,11 @@ class PlantLayoutTest(unittest.TestCase):
         self.assertEqual(init.Plant_ini_item.get_by_id(self.community_item.id).plnt_name_id, self.standard.id)
         self.assertEqual(lum.Management_sch_op.get_by_id(self.schedule_op.id).op_data1, self.custom.name)
 
-        first_output = Plants_plt.read_candidate_records(output)
+        first_output = Plants_plt.read_records(output)
         # Existing projects can still export after the reference is moved.
         self.reference.rename(self.root / 'moved-reference.sqlite')
-        self.assertEqual(Plants_plt.read_candidate_records(self.export(None)), first_output)
+        self.assertEqual(Plants_plt.read_records(self.export(None)), first_output)
         self.assertEqual(self.rows(), (first, review))
-
-    def test_legacy_release_still_gets_54_columns(self):
-        legacy = self.export('rev. 62.0.1 (official)')
-        self.assertEqual(len(legacy.read_text().splitlines()[1].split()), 54)
-        with closing(sqlite3.connect(self.project)) as connection:
-            self.assertTrue(set(plant_layout.FIELDS).isdisjoint(plant_layout.columns(connection)))
-
-    def test_release_version_detection(self):
-        for label in ('rev. 62', '62.0.0', 'REV. 62.0.1 (gfortran)', '61.2.0'):
-            with self.subTest(label=label):
-                self.assertTrue(swat_version.is_62_0_1_or_older(label))
-        for label in (None, 'plants-58col', '62.0.1-dev', '62.0.2', '62.1.0'):
-            with self.subTest(label=label):
-                self.assertFalse(swat_version.is_62_0_1_or_older(label))
-        self.assertTrue(swat_version.is_62_0_1_or_older(None, r'C:\SWAT\swatplus-62.0.1-ifo-win_amd64-Rel.exe'))
-        self.assertFalse(swat_version.is_62_0_1_or_older('rev. 62.0.1', 'swatplus-62.1.0-ifx-lin_x86_64-Rel'))
-        self.assertFalse(swat_version.is_62_0_1_or_older(None, 'swatplus-plants-58col-ifx-win_amd64-Rel.exe'))
 
     def test_import_validates_whole_file_and_keeps_existing_plant_id(self):
         self.export()
@@ -130,11 +112,9 @@ class PlantLayoutTest(unittest.TestCase):
         self.assertEqual(Plant.get(Plant.name == 'corn').id, self.standard.id)
         self.assertEqual(Plant.get(Plant.name == 'corn').frac_sw_gro, 0.1)
         self.assertEqual(init.Plant_ini_item.get_by_id(self.community_item.id).plnt_name_id, self.standard.id)
-        exported = {record['name']: record for record in Plants_plt.read_candidate_records(self.export())}
+        exported = {record['name']: record for record in Plants_plt.read_records(self.export())}
         self.assertEqual(exported['corn']['description'], updated['description'])
         self.assertEqual(exported['corn']['rt_depco'], 0.57)
-        with self.assertRaisesRegex(ValueError, 'new_crop'):
-            Plants_plt(self.root / 'legacy.plt').write()
 
     def test_copy_preserves_the_new_fields_for_fresh_projects(self):
         other = self.root / 'new-project.sqlite'

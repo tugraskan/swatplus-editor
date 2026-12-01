@@ -54,8 +54,7 @@ if __name__ == '__main__':
 	parser.add_argument("--swat_version", type=str, help="editor version", nargs="?")
 	parser.add_argument("--project_description", type=str, help="project name", nargs="?")
 
-	parser.add_argument("--plants_reference", help="58-column reference plants.plt for candidate plant export")
-	parser.add_argument("--plant_format", choices=("legacy", "candidate"), help="override automatic plant format selection for the SWAT+ version")
+	parser.add_argument("--plants_reference", help="58-column reference plants.plt for plant export")
 
 	# import / export csv files
 	parser.add_argument("--file_name", type=str, help="full path of csv file", nargs="?")
@@ -149,8 +148,7 @@ if __name__ == '__main__':
 		print(api.get())
 	elif args.action == "write_files":
 		api = WriteFiles(args.project_db_file, args.swat_version, args.ignore_files, args.ignore_cio_files, args.custom_cio_files,
-						 plants_reference=args.plants_reference, plant_format=args.plant_format,
-						 plant_reference_db=args.datasets_db_file, swat_executable=args.swat_exe_file)
+						 plants_reference=args.plants_reference, plant_reference_db=args.datasets_db_file)
 		api.write()
 	elif args.action == "import_plants":
 		if not args.db_file or not args.file_name:
@@ -158,7 +156,7 @@ if __name__ == '__main__':
 		if del_ex:
 			parser.error("import_plants updates plants in place")
 		try:
-			records = Plants_plt.read_candidate_records(args.file_name)
+			records = Plants_plt.read_records(args.file_name)
 			plant_layout.import_records(args.db_file, records)
 		except (OSError, ValueError, sqlite3.Error) as error:
 			sys.exit(str(error))

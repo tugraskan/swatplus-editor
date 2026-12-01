@@ -24,7 +24,7 @@ class Plants_plt(BaseFileModel):
 		self.swat_version = swat_version
 
 	@classmethod
-	def candidate_fields(cls):
+	def plant_fields(cls):
 		fields = [field.name for field in project_parmdb.Plants_plt._meta.sorted_fields
 				  if field.name not in {'id', 'description'}]
 		for index, name in plant_layout.REPLACEMENTS.items():
@@ -32,8 +32,8 @@ class Plants_plt(BaseFileModel):
 		return (*fields, *plant_layout.FIELDS[4:], 'description')
 
 	@classmethod
-	def candidate_header(cls):
-		return tuple('class' if field == 'plant_class' else field for field in cls.candidate_fields())
+	def plant_header(cls):
+		return tuple('class' if field == 'plant_class' else field for field in cls.plant_fields())
 
 	def read(self, database='project', csv=False):
 		table = project_parmdb.Plants_plt if database == 'project' else datasets_parmdb.Plants_plt
@@ -45,20 +45,20 @@ class Plants_plt(BaseFileModel):
 		if len(header) > 54 or set(header).intersection(plant_layout.TAIL[:-1]):
 			if csv:
 				raise ValueError('Import the 58-column plant file as SWAT+ text, not as an Editor CSV.')
-			plant_layout.import_records(database.database, self.read_candidate_records(self.file_name))
+			plant_layout.import_records(database.database, self.read_records(self.file_name))
 		else:
 			self.read_default_table(table, database, 53, ignore_id_col=True, csv=csv)
 
 	@classmethod
-	def read_candidate_records(cls, file_name):
+	def read_records(cls, file_name):
 		"""Validate all fields before starting a database transaction."""
 		records = []
 		names = set()
-		field_names = cls.candidate_fields()
+		field_names = cls.plant_fields()
 		with open(file_name, encoding='utf-8-sig') as source:
 			next(source, '')
 			header = tuple(next(source, '').lower().split())
-			if header != cls.candidate_header():
+			if header != cls.plant_header():
 				raise ValueError(f'{file_name} does not have the expected 58-column plant header.')
 			for line_number, line in enumerate(source, start=3):
 				line = line.strip()
@@ -70,7 +70,7 @@ class Plants_plt(BaseFileModel):
 				record = {}
 				for field, token in zip(field_names, matches):
 					try:
-						record[field] = cls.parse_candidate_field(field, token.strip())
+						record[field] = cls.parse_field(field, token.strip())
 					except ValueError as error:
 						raise ValueError(f'{file_name}, line {line_number}: invalid {field}.') from error
 				name = record['name'].casefold()
@@ -83,7 +83,7 @@ class Plants_plt(BaseFileModel):
 		return records
 
 	@classmethod
-	def parse_candidate_field(cls, field, text):
+	def parse_field(cls, field, text):
 		if field in cls.text_fields:
 			if text[0] in "\"'":
 				value = text[1:-1].replace(text[0] * 2, text[0])
@@ -108,46 +108,38 @@ class Plants_plt(BaseFileModel):
 		return value
 
 	@classmethod
-	def read_candidate_reference(cls, file_name):
+	def read_reference(cls, file_name):
 		return {record['name'].casefold(): tuple(record[field] for field in plant_layout.FIELDS)
-				for record in cls.read_candidate_records(file_name)}
+				for record in cls.read_records(file_name)}
 
-	def write(self, database='project', csv=False, candidate_reference=None, candidate_format=False):
+	def write(self, database='project', csv=False, reference=None):
 		table = project_parmdb.Plants_plt if database == 'project' else datasets_parmdb.Plants_plt
-		db_file = table._meta.database.database
-		if candidate_format or candidate_reference is not None:
-			if csv:
-				raise ValueError('The candidate plant format is a SWAT+ text file, not an Editor CSV export.')
-			plant_layout.migrate(db_file, candidate_reference or {})
-			return self.write_candidate(db_file)
 		if csv:
 			self.write_default_csv(table, True)
-		else:
-			if db_file != ':memory:':
-				plant_layout.check_legacy_export(db_file)
-			self.write_custom_query_table(table, table.select().order_by(table.name), True, format_description=True, precision_overrides={'days_mat': 0, 'yrs_mat': 0})
+			return
 
-	def write_candidate(self, db_file):
-		fields = self.candidate_fields()
-		plants, review = plant_layout.candidate_rows(db_file, fields)
+		db_file = table._meta.database.database
+		plant_layout.migrate(db_file, reference or {})
+		fields = self.plant_fields()
+		plants, review = plant_layout.project_rows(db_file, fields)
 		lines = []
 		for plant in plants:
 			tokens = []
 			for field in fields:
 				try:
-					tokens.append(self.format_candidate_field(field, plant[field]))
+					tokens.append(self.format_field(field, plant[field]))
 				except ValueError as error:
 					raise ValueError(f'Plant {plant["name"]} has an invalid {field}.') from error
 			lines.append(' '.join(tokens))
 		if lines:
 			with open(self.file_name, 'w', encoding='utf-8') as output:
 				self.write_meta_line(output)
-				output.write(' '.join(self.candidate_header()) + '\n')
+				output.write(' '.join(self.plant_header()) + '\n')
 				output.write('\n'.join(lines) + '\n')
 		return review
 
 	@classmethod
-	def format_candidate_field(cls, field, value):
+	def format_field(cls, field, value):
 		if field in cls.text_fields:
 			if field == 'description' and value in (None, ''):
 				return 'null'

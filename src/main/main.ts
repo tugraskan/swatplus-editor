@@ -241,6 +241,11 @@ app.whenReady().then(async () => {
 	if (cli.flags.cmdOnly) {
 		let swatExeOptions = await getSwatExeOptions();
 		let defaultSwatExe = swatExeOptions?.find((r) => r.isDefault === '1')?.fileName || swatExeOptions?.[0]?.fileName || '';
+		if (!defaultSwatExe) {
+			console.error('This Editor build has no SWAT+ executable for your platform.');
+			app.exit(1);
+			return;
+		}
 		const swat_exe = getSwatExeFile(defaultSwatExe);
 
 		let script_args = [

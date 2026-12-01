@@ -2,6 +2,8 @@
 
 from contextlib import closing
 from pathlib import Path
+import ntpath
+import re
 import sqlite3
 
 REPLACEMENTS = {27: 'leaf_bm_fr', 49: 'rt_depco', 51: 'rsd_cov', 52: 'bio_cov'}
@@ -17,6 +19,17 @@ COLUMNS = {**dict.fromkeys(FIELDS[:7], 'REAL'), 'plant_class': 'TEXT',
 MISSING = ' OR '.join(f'{column} IS NULL' for column in FIELDS)
 ASSIGN_FIELDS = ', '.join(f'{column} = ?' for column in FIELDS)
 SELECT_FIELDS = ', '.join(FIELDS)
+
+
+def uses_legacy_format(swat_version, swat_executable=None):
+    """Keep the old layout for releases through 62.0.1."""
+    binary_name = ntpath.basename(swat_executable or '')
+    versioned_binary = re.match(r'^swatplus-(\d+\.\d+\.\d+)-(?:ifx|ifo|gnu)-', binary_name, re.IGNORECASE)
+    label = versioned_binary.group(1) if versioned_binary else (swat_version or '').strip()
+    match = re.fullmatch(r'(?:rev\.\s*)?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\s+\([^()]+\))?', label, re.IGNORECASE)
+    if not match:
+        return False
+    return tuple(int(part or 0) for part in match.groups()) <= (62, 0, 1)
 
 
 def columns(connection):

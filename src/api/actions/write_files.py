@@ -22,7 +22,7 @@ NULL_FILE = "null"
 
 class WriteFiles(ExecutableApi):
 	def __init__(self, project_db_file, swat_version, ignored_files=[], ignored_cio_files=[], custom_cio_files=[], plants_reference=None,
-				 plant_format=None, plant_reference_db=None):
+				 plant_format=None, plant_reference_db=None, swat_executable=None):
 		self.__abort = False
 		SetupProjectDatabase.init(project_db_file)
 		self.project_db_file = project_db_file
@@ -31,7 +31,10 @@ class WriteFiles(ExecutableApi):
 		self.ignored_cio_files = ignored_cio_files if ignored_cio_files is not None else []
 		self.custom_cio_files = custom_cio_files if custom_cio_files is not None else []
 		self.plants_reference_file = plants_reference
-		self.write_candidate_plants = plant_format == 'candidate' or bool(plants_reference)
+		if plant_format == 'legacy' and plants_reference:
+			sys.exit('A 58-column reference file cannot be used with --plant_format=legacy.')
+		self.write_candidate_plants = (plant_format == 'candidate' or bool(plants_reference) or
+									   (plant_format is None and not plant_layout.uses_legacy_format(swat_version, swat_executable)))
 		self.plants_reference = {}
 
 		try:

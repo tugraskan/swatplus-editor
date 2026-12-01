@@ -61,8 +61,8 @@ class PlantLayoutTest(unittest.TestCase):
         rows, review = plant_layout.candidate_rows(self.project, Plants_plt.candidate_fields())
         return {row['name']: dict(row) for row in rows}, review
 
-    def export(self):
-        writer = WriteFiles(str(self.project), 'plants-58col', plant_format='candidate')
+    def export(self, version='plants-58col'):
+        writer = WriteFiles(str(self.project), version)
         writer.write_parm_db(0, 1)
         return self.root / 'TxtInOut' / 'plants.plt'
 
@@ -76,7 +76,7 @@ class PlantLayoutTest(unittest.TestCase):
         return path
 
     def test_candidate_export_upgrades_in_place_and_is_idempotent(self):
-        output = self.export()
+        output = self.export('rev. 62.1.0')
         first, review = self.rows()
         self.assertEqual(review, ['custom'])
         self.assertEqual(tuple(first['corn'][name] for name in plant_layout.FIELDS), self.reference_values)
@@ -89,8 +89,25 @@ class PlantLayoutTest(unittest.TestCase):
         first_output = Plants_plt.read_candidate_records(output)
         # Existing projects can still export after the reference is moved.
         self.reference.rename(self.root / 'moved-reference.sqlite')
-        self.assertEqual(Plants_plt.read_candidate_records(self.export()), first_output)
+        self.assertEqual(Plants_plt.read_candidate_records(self.export(None)), first_output)
         self.assertEqual(self.rows(), (first, review))
+
+    def test_legacy_release_still_gets_54_columns(self):
+        legacy = self.export('rev. 62.0.1 (official)')
+        self.assertEqual(len(legacy.read_text().splitlines()[1].split()), 54)
+        with closing(sqlite3.connect(self.project)) as connection:
+            self.assertTrue(set(plant_layout.FIELDS).isdisjoint(plant_layout.columns(connection)))
+
+    def test_release_version_detection(self):
+        for label in ('rev. 62', '62.0.0', 'REV. 62.0.1 (gfortran)', '61.2.0'):
+            with self.subTest(label=label):
+                self.assertTrue(plant_layout.uses_legacy_format(label))
+        for label in (None, 'plants-58col', '62.0.1-dev', '62.0.2', '62.1.0'):
+            with self.subTest(label=label):
+                self.assertFalse(plant_layout.uses_legacy_format(label))
+        self.assertTrue(plant_layout.uses_legacy_format(None, r'C:\SWAT\swatplus-62.0.1-ifo-win_amd64-Rel.exe'))
+        self.assertFalse(plant_layout.uses_legacy_format('rev. 62.0.1', 'swatplus-62.1.0-ifx-lin_x86_64-Rel'))
+        self.assertFalse(plant_layout.uses_legacy_format(None, 'swatplus-plants-58col-ifx-win_amd64-Rel.exe'))
 
     def test_import_validates_whole_file_and_keeps_existing_plant_id(self):
         self.export()

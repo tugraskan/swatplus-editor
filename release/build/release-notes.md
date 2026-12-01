@@ -1,3 +1,9 @@
+### SWAT+ Editor (next release)
+
+- Write 58-column plants.plt files automatically for SWAT+ builds that use the new plant format. The first export fills the new fields in existing projects and identifies plants that received defaults for review.
+- Import 58-column plants.plt files from the Plants screen. Existing plant IDs and project references are preserved.
+- Selecting SWAT+ 62.0.1 or an earlier release retains the legacy plant format.
+
 ### SWAT+ Editor 4.1.0
 
 - Update to SWAT+ rev. 62.0.1

@@ -142,8 +142,6 @@
 			model: true,
 			output: true,
 			exeFile: '',
-			useCandidatePlants: false,
-			plantsReference: '',
 			swatCheckOnly: false
 		},
 		printGroups: {
@@ -504,17 +502,13 @@
 
 		let args = [
 			'write_files', 
-			'--project_db_file='+ currentProject.projectDb, 
-			'--swat_version='+ selectedExeDescription.value
+			'--project_db_file='+ currentProject.projectDb,
+			'--swat_version='+ selectedExeDescription.value,
+			'--swat_exe_file='+ data.selection.exeFile
 		];
 
-		if (data.selection.useCandidatePlants) {
-			args.push('--plant_format=candidate');
-			const installedReference = utilities.getDatabaseInstallPath();
-			if (installedReference) args.push('--datasets_db_file=' + installedReference);
-			const referenceFile = data.selection.plantsReference.trim();
-			if (referenceFile) args.push('--plants_reference=' + referenceFile);
-		}
+		const installedReference = utilities.getDatabaseInstallPath();
+		if (installedReference) args.push('--datasets_db_file=' + installedReference);
 
 		if (data.inputs.ignore_files.length > 0) args.push(`--ignore_files=${data.inputs.ignore_files.join(',')}`);
 		if (data.inputs.ignore_cio_files.length > 0) args.push(`--ignore_cio_files=${data.inputs.ignore_cio_files.join(',')}`);
@@ -1213,14 +1207,6 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 									<span class="text-secondary" v-if="!formatters.isNullOrEmpty(data.config.input_files_last_written)">
 										<br>Last written {{ formatters.toDate(data.config.input_files_last_written) }}
 									</span>
-									<v-checkbox v-if="data.selection.inputs" v-model="data.selection.useCandidatePlants"
-										label="Write 58-column plants.plt for the release candidate"
-										density="compact" hide-details></v-checkbox>
-									<select-file-input v-if="data.selection.inputs && data.selection.useCandidatePlants"
-										v-model="data.selection.plantsReference" :value="data.selection.plantsReference"
-										label="Reference plants.plt (optional)" file-type="all"
-										hint="Use a compatible SWAT+ executable. The reference file fills missing fields once."
-										persistent-hint></select-file-input>
 								</div>
 							</div>
 						</v-card-item>

@@ -1,4 +1,4 @@
-from .base import BaseFileModel
+from .base import BaseFileModel, FileColumn
 from database.project import base as project_base
 from database.project import basin as project_basin
 from database.datasets import base as datasets_base
@@ -64,10 +64,30 @@ class Carbon_bsn(BaseFileModel):
 	def read(self):
 		pass
 
-	def write(self):
+	def write(self, legacy=False):
 		codes_bsn = db.Codes_bsn.get_or_none()
-		if codes_bsn is not None and codes_bsn.carbon == 2:
+		if codes_bsn is None or codes_bsn.carbon != 2:
+			return
+		if legacy:
 			self.write_default_table(db.Carbon_bsn, True)
+			return
+
+		table = db.Carbon_bsn
+		# The project stores the sequestered fraction. The model reads its complement.
+		init_litter = (1 - table.init_seq).alias('init_litter')
+		fields = [
+			table.init_microb, table.init_slow, table.init_passive, table.koc_c,
+			table.solc_ratio, table.till_eff_days, table.manure_c_frac, table.bio_consol,
+			table.till_consol, table.tmpf_eqn, table.watf_eqn, table.t_cbn_min,
+			table.t_cbn_opt, table.t_cbn_max, table.bmix_a, table.bmix_b, table.bmix_c,
+			table.tillmix_a, table.tillmix_b, table.tillmix_c, table.sfc_rsd_photodeg,
+			table.cnr_cap, table.cnr_ref, table.cpr_cap, table.cpr_ref, table.mathers_method,
+		]
+		columns = [FileColumn(table.init_seq, query_alias='init_litter', precision_override=10)]
+		columns.extend(FileColumn(field, precision_override=10) for field in fields)
+		# The Editor has no setting for the model's historical carbon diagnostics.
+		columns.append(FileColumn('cbn_diagnostics', not_in_db=True, value_override=0))
+		self.write_query(table.select(init_litter, *fields).order_by(table.id), columns)
 
 
 class Carbon_lyr_bsn(BaseFileModel):
@@ -82,4 +102,8 @@ class Carbon_lyr_bsn(BaseFileModel):
 	def write(self):
 		codes_bsn = db.Codes_bsn.get_or_none()
 		if codes_bsn is not None and codes_bsn.carbon == 2:
-			self.write_default_table(db.Carbon_lyr_bsn, True)
+			precision = {
+				field.name: 10 for field in db.Carbon_lyr_bsn._meta.sorted_fields
+				if field.name not in ('id', 'layer')
+			}
+			self.write_default_table(db.Carbon_lyr_bsn, True, precision_overrides=precision)

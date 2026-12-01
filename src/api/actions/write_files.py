@@ -33,8 +33,9 @@ class WriteFiles(ExecutableApi):
 		self.plants_reference_file = plants_reference
 		if plant_format == 'legacy' and plants_reference:
 			sys.exit('A 58-column reference file cannot be used with --plant_format=legacy.')
+		self.legacy_swat_format = plant_layout.uses_legacy_format(swat_version, swat_executable)
 		self.write_candidate_plants = (plant_format == 'candidate' or bool(plants_reference) or
-									   (plant_format is None and not plant_layout.uses_legacy_format(swat_version, swat_executable)))
+									   (plant_format is None and not self.legacy_swat_format))
 		self.plants_reference = {}
 
 		try:
@@ -613,8 +614,13 @@ class WriteFiles(ExecutableApi):
 		carbon_bsn_file = files[2].strip()
 		if carbon_bsn_file != NULL_FILE:
 			self.update_file_status(prog, carbon_bsn_file)
-			basin.Carbon_bsn(os.path.join(self.__dir, carbon_bsn_file), self.__version, self.__swat_version).write()
-			basin.Carbon_lyr_bsn(os.path.join(self.__dir, 'carbon_lyr.bsn'), self.__version, self.__swat_version).write()
+			carbon = basin.Carbon_bsn(os.path.join(self.__dir, carbon_bsn_file), self.__version, self.__swat_version)
+			carbon.write(legacy=self.legacy_swat_format)
+			layer_file = 'carbon_lyr.bsn'
+			if not self.legacy_swat_format:
+				stem, dot, extension = carbon_bsn_file.rpartition('.')
+				layer_file = f'{stem}_lyr{dot}{extension}' if stem else f'{carbon_bsn_file}_lyr.bsn'
+			basin.Carbon_lyr_bsn(os.path.join(self.__dir, layer_file), self.__version, self.__swat_version).write()
 
 	def write_hydrology(self, start_prog, allocated_prog):
 		num_files = 3

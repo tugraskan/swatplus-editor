@@ -1,5 +1,5 @@
 from helpers.executable_api import ExecutableApi, Unbuffered
-from database import lib as db_lib
+from database import lib as db_lib, plant_layout
 from database.project import base as project_base
 from database.project.setup import SetupProjectDatabase
 from database.project.config import Project_config
@@ -21,7 +21,8 @@ NULL_FILE = "null"
 
 
 class WriteFiles(ExecutableApi):
-	def __init__(self, project_db_file, swat_version, ignored_files=[], ignored_cio_files=[], custom_cio_files=[], plants_reference=None):
+	def __init__(self, project_db_file, swat_version, ignored_files=[], ignored_cio_files=[], custom_cio_files=[], plants_reference=None,
+				 plant_format=None, plant_reference_db=None):
 		self.__abort = False
 		SetupProjectDatabase.init(project_db_file)
 		self.project_db_file = project_db_file
@@ -30,17 +31,20 @@ class WriteFiles(ExecutableApi):
 		self.ignored_cio_files = ignored_cio_files if ignored_cio_files is not None else []
 		self.custom_cio_files = custom_cio_files if custom_cio_files is not None else []
 		self.plants_reference_file = plants_reference
-		self.plants_reference = None
-		if plants_reference:
-			try:
-				self.plants_reference = hru_parm_db.Plants_plt.read_candidate_reference(plants_reference)
-			except (OSError, ValueError) as error:
-				sys.exit(str(error))
+		self.write_candidate_plants = plant_format == 'candidate' or bool(plants_reference)
+		self.plants_reference = {}
 
 		try:
 			config = Project_config.get()
-			if self.plants_reference is not None and Codes_bsn.select().where(Codes_bsn.event != 0).exists():
-				sys.exit('This preview writes 58 plant columns. NAM projects with event enabled require 59.')
+			if self.write_candidate_plants:
+				if Codes_bsn.select().where(Codes_bsn.event != 0).exists():
+					sys.exit('This Editor writes 58 plant columns. NAM projects with event enabled require 59.')
+				if plants_reference:
+					self.plants_reference = hru_parm_db.Plants_plt.read_candidate_reference(plants_reference)
+				else:
+					configured_reference = utils.full_path(project_db_file, config.reference_db) if config.reference_db else None
+					self.plants_reference = (plant_layout.reference_from_database(configured_reference)
+											 or plant_layout.reference_from_database(plant_reference_db))
 			
 			input_files_dir = utils.full_path(project_db_file, config.input_files_dir).replace("\\","/")
 			if not os.path.exists(input_files_dir):
@@ -65,6 +69,8 @@ class WriteFiles(ExecutableApi):
 			self.__netcdf_data_file = config.netcdf_data_file
 		except Project_config.DoesNotExist:
 			sys.exit('Could not retrieve project configuration from database')
+		except (OSError, ValueError) as error:
+			sys.exit(str(error))
 
 	def __del__(self):
 		SetupProjectDatabase.close()
@@ -735,9 +741,11 @@ class WriteFiles(ExecutableApi):
 			if self.plants_reference_file and os.path.exists(plant_file) and os.path.samefile(self.plants_reference_file, plant_file):
 				raise ValueError('Choose a plant reference file outside the input files being written.')
 			writer = hru_parm_db.Plants_plt(plant_file, self.__version, self.__swat_version)
-			fallbacks = writer.write(candidate_reference=self.plants_reference)
+			reference = self.plants_reference if self.write_candidate_plants else None
+			fallbacks = writer.write(candidate_format=self.write_candidate_plants, candidate_reference=reference)
 			if fallbacks:
-				self.emit_progress(prog, 'Using candidate plant defaults for: ' + ', '.join(fallbacks))
+				self.emit_progress(prog, 'Review candidate plant defaults for: ' + ', '.join(fallbacks),
+								   plant_review=fallbacks)
 
 		prog += prog_step
 		fertilizer_frt_file = files[1].strip()

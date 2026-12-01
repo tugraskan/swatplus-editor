@@ -1,130 +1,175 @@
 import math
+import re
 
 from .base import BaseFileModel
 from database.project import base as project_base
 from database.project import hru_parm_db as project_parmdb
 from database.datasets import base as datasets_base
 from database.datasets import hru_parm_db as datasets_parmdb
-from database import lib as db_lib
+from database import lib as db_lib, plant_layout
 
 from helpers import utils
 import database.project.hru_parm_db as db
 
 
 class Plants_plt(BaseFileModel):
-	# The candidate reuses four positions for different parameters.
-	candidate_columns = {27: 'leaf_bm_fr', 49: 'rt_depco', 51: 'rsd_cov', 52: 'bio_cov'}
-	candidate_tail = ('avg_lig_frac', 'ab_lig_frac', 'bg_lig_frac', 'class', 'description')
-	# The fallback values follow the candidate's conversion of Osu_1hru.
-	candidate_defaults = (0.03, 0.2, 0.75, 0.2, 0.12, 0.12, 0.12, 'none')
+	# Read the SWAT+ text format, including Fortran's doubled quotes.
+	token = re.compile(r"""(?:^|\s+)(?:"(?:[^"]|"")*"|'(?:[^']|'')*'|[^\s'"]+)(?=\s|$)""")
+	text_fields = {'name', 'plnt_typ', 'gro_trig', 'plant_class', 'description'}
+	integer_fields = {'days_mat', 'yrs_mat'}
+
 	def __init__(self, file_name, version=None, swat_version=None):
 		self.file_name = file_name
 		self.version = version
 		self.swat_version = swat_version
 
+	@classmethod
+	def candidate_fields(cls):
+		fields = [field.name for field in project_parmdb.Plants_plt._meta.sorted_fields
+				  if field.name not in {'id', 'description'}]
+		for index, name in plant_layout.REPLACEMENTS.items():
+			fields[index] = name
+		return (*fields, *plant_layout.FIELDS[4:], 'description')
+
+	@classmethod
+	def candidate_header(cls):
+		return tuple('class' if field == 'plant_class' else field for field in cls.candidate_fields())
+
 	def read(self, database='project', csv=False):
+		table = project_parmdb.Plants_plt if database == 'project' else datasets_parmdb.Plants_plt
+		database = table._meta.database
 		with open(self.file_name, encoding='utf-8-sig') as source:
 			if not csv:
 				next(source, '')
-			header = next(source, '').replace(',', ' ').split()
-			if len(header) > 54 or set(header).intersection(self.candidate_tail[:-1]):
-				raise ValueError('This Editor cannot import the 58-column plant format into SQLite. '
-								 'Select the file as a plant reference when writing candidate inputs.')
-
-		if database == 'project':
-			self.read_default_table(project_parmdb.Plants_plt, project_base.db, 53, ignore_id_col=True, csv=csv)
-		else:
-			self.read_default_table(datasets_parmdb.Plants_plt, datasets_base.db, 53, ignore_id_col=True, csv=csv)
-
-	def write(self, database='project', csv=False, candidate_reference=None):
-		if database == 'project':
-			table = project_parmdb.Plants_plt
-		else:
-			table = datasets_parmdb.Plants_plt
-
-		if candidate_reference is not None:
+			header = tuple(next(source, '').lower().replace(',', ' ').split())
+		if len(header) > 54 or set(header).intersection(plant_layout.TAIL[:-1]):
 			if csv:
-				raise ValueError('The candidate plant format is a SWAT+ text file, not an Editor CSV export.')
-			return self.write_candidate(table, candidate_reference)
-		if csv:
-			self.write_default_csv(table, True)
+				raise ValueError('Import the 58-column plant file as SWAT+ text, not as an Editor CSV.')
+			plant_layout.import_records(database.database, self.read_candidate_records(self.file_name))
 		else:
-			self.write_custom_query_table(table, table.select().order_by(table.name), True, format_description=True, precision_overrides={'days_mat': 0, 'yrs_mat': 0})
+			self.read_default_table(table, database, 53, ignore_id_col=True, csv=csv)
+
+	@classmethod
+	def read_candidate_records(cls, file_name):
+		"""Validate all fields before starting a database transaction."""
+		records = []
+		names = set()
+		field_names = cls.candidate_fields()
+		with open(file_name, encoding='utf-8-sig') as source:
+			next(source, '')
+			header = tuple(next(source, '').lower().split())
+			if header != cls.candidate_header():
+				raise ValueError(f'{file_name} does not have the expected 58-column plant header.')
+			for line_number, line in enumerate(source, start=3):
+				line = line.strip()
+				if not line:
+					continue
+				matches = [match.group(0) for match in cls.token.finditer(line)]
+				if len(matches) != len(field_names) or ''.join(matches) != line:
+					raise ValueError(f'{file_name}, line {line_number}: expected 58 plant fields.')
+				record = {}
+				for field, token in zip(field_names, matches):
+					try:
+						record[field] = cls.parse_candidate_field(field, token.strip())
+					except ValueError as error:
+						raise ValueError(f'{file_name}, line {line_number}: invalid {field}.') from error
+				name = record['name'].casefold()
+				if name in names:
+					raise ValueError(f'{file_name}, line {line_number}: duplicate plant {name}.')
+				names.add(name)
+				records.append(record)
+		if not records:
+			raise ValueError(f'{file_name} has no plant records.')
+		return records
+
+	@classmethod
+	def parse_candidate_field(cls, field, text):
+		if field in cls.text_fields:
+			if text[0] in "\"'":
+				value = text[1:-1].replace(text[0] * 2, text[0])
+			else:
+				if field != 'description' and any(char in text for char in ',/*'):
+					raise ValueError(text)
+				value = text
+				if field == 'description' and value.casefold() == 'null':
+					return None
+			if not value or (field == 'name' and any(char.isspace() for char in value)):
+				raise ValueError(text)
+			return value
+		if field in cls.integer_fields:
+			if not re.fullmatch(r'[+-]?[0-9]+', text):
+				raise ValueError(text)
+			return int(text)
+		if not re.fullmatch(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eEdD][+-]?[0-9]+)?', text):
+			raise ValueError(text)
+		value = float(text.replace('D', 'e').replace('d', 'e'))
+		if not math.isfinite(value):
+			raise ValueError(text)
+		return value
 
 	@classmethod
 	def read_candidate_reference(cls, file_name):
-		"""Read the eight fields that cannot be copied from a legacy project."""
-		reference = {}
-		with open(file_name, encoding='utf-8-sig') as source:
-			next(source, '')
-			header = [name.lower() for name in next(source, '').split()]
-			if (len(header) != 58 or header[0] != 'name' or tuple(header[53:]) != cls.candidate_tail
-					or any(header[index] != name for index, name in cls.candidate_columns.items())):
-				raise ValueError(f'{file_name} does not have the 58-column candidate plant header.')
+		return {record['name'].casefold(): tuple(record[field] for field in plant_layout.FIELDS)
+				for record in cls.read_candidate_records(file_name)}
 
-			for number, line in enumerate(source, start=3):
-				fields = line.split()
-				if not fields:
-					continue
-				name = fields[0].lower()
-				try:
-					if len(fields) != 58 or name in reference:
-						raise ValueError()
-					values = tuple(float(fields[index]) for index in (*cls.candidate_columns, 53, 54, 55))
-					if not all(math.isfinite(value) for value in values):
-						raise ValueError()
-				except ValueError as error:
-					raise ValueError(f'Invalid plant reference row {number} ({name}) in {file_name}.') from error
-				reference[name] = (*values, fields[56])
-		if not reference:
-			raise ValueError(f'{file_name} has no plant reference records.')
-		return reference
+	def write(self, database='project', csv=False, candidate_reference=None, candidate_format=False):
+		table = project_parmdb.Plants_plt if database == 'project' else datasets_parmdb.Plants_plt
+		db_file = table._meta.database.database
+		if candidate_format or candidate_reference is not None:
+			if csv:
+				raise ValueError('The candidate plant format is a SWAT+ text file, not an Editor CSV export.')
+			plant_layout.migrate(db_file, candidate_reference or {})
+			return self.write_candidate(db_file)
+		if csv:
+			self.write_default_csv(table, True)
+		else:
+			if db_file != ':memory:':
+				plant_layout.check_legacy_export(db_file)
+			self.write_custom_query_table(table, table.select().order_by(table.name), True, format_description=True, precision_overrides={'days_mat': 0, 'yrs_mat': 0})
 
-	def write_candidate(self, table, reference):
-		source_fields = [field.name for field in table._meta.sorted_fields if field.name != 'id'][:53]
-		headers = source_fields.copy()
-		for index, name in self.candidate_columns.items():
-			headers[index] = name
-
+	def write_candidate(self, db_file):
+		fields = self.candidate_fields()
+		plants, review = plant_layout.candidate_rows(db_file, fields)
 		lines = []
-		fallbacks = []
-		for plant in table.select().order_by(table.name).dicts():
-			name = plant['name']
-			candidate = reference.get(name.lower())
-			if candidate is None:
-				candidate = self.candidate_defaults
-				fallbacks.append(name)
-			values = [plant[field] for field in source_fields]
-			for index, value in zip(self.candidate_columns, candidate):
-				values[index] = value
-			values.extend(candidate[4:])
-			values.append(plant['description'] or 'null')
-
+		for plant in plants:
 			tokens = []
-			for field, value in zip((*headers, *self.candidate_tail), values):
-				if field in ('days_mat', 'yrs_mat'):
-					if not math.isfinite(value) or not float(value).is_integer():
-						raise ValueError(f'Plant {name} has a non-integer {field}.')
-					tokens.append(str(int(value)))
-				elif isinstance(value, float):
-					if not math.isfinite(value):
-						raise ValueError(f'Plant {name} has a non-finite {field}.')
-					tokens.append(format(value, '.15g'))
-				else:
-					text = '_'.join(str(value).split())
-					if value is None or not text:
-						raise ValueError(f'Plant {name} has an empty {field}.')
-					if any(char in text for char in (',', '/', '"', "'", '*')):
-						text = '"' + text.replace('"', '""') + '"'
-					tokens.append(text)
+			for field in fields:
+				try:
+					tokens.append(self.format_candidate_field(field, plant[field]))
+				except ValueError as error:
+					raise ValueError(f'Plant {plant["name"]} has an invalid {field}.') from error
 			lines.append(' '.join(tokens))
-
 		if lines:
 			with open(self.file_name, 'w', encoding='utf-8') as output:
 				self.write_meta_line(output)
-				output.write(' '.join((*headers, *self.candidate_tail)) + '\n')
+				output.write(' '.join(self.candidate_header()) + '\n')
 				output.write('\n'.join(lines) + '\n')
-		return fallbacks
+		return review
+
+	@classmethod
+	def format_candidate_field(cls, field, value):
+		if field in cls.text_fields:
+			if field == 'description' and value in (None, ''):
+				return 'null'
+			if value is None or not str(value).strip():
+				raise ValueError(value)
+			text = str(value)
+			if '\n' in text or '\r' in text:
+				raise ValueError(text)
+			if field != 'description':
+				text = '_'.join(text.split())
+			if text.casefold() == 'null' or any(char.isspace() or char in ',/"\'*' for char in text):
+				text = '"' + text.replace('"', '""') + '"'
+			return text
+		if value is None or not math.isfinite(value):
+			raise ValueError(value)
+		if field in cls.integer_fields:
+			if not float(value).is_integer():
+				raise ValueError(value)
+			return str(int(value))
+		return format(value, '.15g')
+
+
 
 
 class Fertilizer_frt(BaseFileModel):

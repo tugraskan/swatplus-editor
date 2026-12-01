@@ -13,7 +13,9 @@ from actions.run_all import RunAll
 from actions.load_scenarios import LoadScenarios
 from actions.get_swatplus_check import GetSwatplusCheck
 from actions.get_swatplus_check_toolbox import GetSwatplusCheckToolbox
-from database import soils
+from database import plant_layout, soils
+from fileio.hru_parm_db import Plants_plt
+import sqlite3
 
 import sys
 import argparse
@@ -21,7 +23,7 @@ import argparse
 if __name__ == '__main__':
 	sys.stdout = Unbuffered(sys.stdout)
 	parser = argparse.ArgumentParser(description="SWAT+ Editor API")
-	parser.add_argument("action", type=str, help="name of the API action: setup_project, import_gis, import_weather, read_output, write_files, import_csv, export_csv, update_project, reimport_gis, run")
+	parser.add_argument("action", type=str, help="name of the API action: setup_project, import_gis, import_weather, read_output, write_files, import_plants, import_csv, export_csv, update_project, reimport_gis, run")
 
 	parser.add_argument("--project_db_file", type=str, help="full path of project SQLite database file", nargs="?")
 	parser.add_argument("--delete_existing", type=str, help="y/n delete existing data first", nargs="?")
@@ -53,6 +55,7 @@ if __name__ == '__main__':
 	parser.add_argument("--project_description", type=str, help="project name", nargs="?")
 
 	parser.add_argument("--plants_reference", help="58-column reference plants.plt for candidate plant export")
+	parser.add_argument("--plant_format", choices=("legacy", "candidate"), help="plant file layout to write")
 
 	# import / export csv files
 	parser.add_argument("--file_name", type=str, help="full path of csv file", nargs="?")
@@ -145,8 +148,19 @@ if __name__ == '__main__':
 		api = GetSwatplusCheckToolbox(args.project_db_file, args.output_db_file, save_to_file=args.file1)
 		print(api.get())
 	elif args.action == "write_files":
-		api = WriteFiles(args.project_db_file, args.swat_version, args.ignore_files, args.ignore_cio_files, args.custom_cio_files, plants_reference=args.plants_reference)
+		api = WriteFiles(args.project_db_file, args.swat_version, args.ignore_files, args.ignore_cio_files, args.custom_cio_files,
+						 plants_reference=args.plants_reference, plant_format=args.plant_format, plant_reference_db=args.datasets_db_file)
 		api.write()
+	elif args.action == "import_plants":
+		if not args.db_file or not args.file_name:
+			parser.error("import_plants requires --db_file and --file_name")
+		if del_ex:
+			parser.error("import_plants updates plants in place")
+		try:
+			records = Plants_plt.read_candidate_records(args.file_name)
+			plant_layout.import_records(args.db_file, records)
+		except (OSError, ValueError, sqlite3.Error) as error:
+			sys.exit(str(error))
 	elif args.action == "create_database":
 		if args.db_type == "datasets":
 			api = CreateDatasetsDb(args.db_file)

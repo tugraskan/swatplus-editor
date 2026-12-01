@@ -23,7 +23,8 @@
 				show: false
 			},
 			completed: {
-				show: false
+				show: false,
+				plantReview: []
 			},
 			saveScenario: {
 				show: false,
@@ -431,11 +432,10 @@
 		data.task.killMode = false;
 		data.task.hasCorrectOutput = false;
 		data.task.executionSuccessful = false;
+		data.page.completed.plantReview = [];
 
 		if (noneSelected.value) {
 			data.page.saveError = 'Please select at least one task to run';
-		} else if (data.selection.inputs && data.selection.useCandidatePlants && !data.selection.plantsReference.trim()) {
-			data.page.saveError = 'Select the 58-column reference plants.plt file.';
 		} else {
 			try {
 				let startTimeUpdate = getDayYearFromDateString(data.timeDisplay.startDate);
@@ -508,7 +508,13 @@
 			'--swat_version='+ selectedExeDescription.value
 		];
 
-		if (data.selection.useCandidatePlants) args.push('--plants_reference=' + data.selection.plantsReference.trim());
+		if (data.selection.useCandidatePlants) {
+			args.push('--plant_format=candidate');
+			const installedReference = utilities.getDatabaseInstallPath();
+			if (installedReference) args.push('--datasets_db_file=' + installedReference);
+			const referenceFile = data.selection.plantsReference.trim();
+			if (referenceFile) args.push('--plants_reference=' + referenceFile);
+		}
 
 		if (data.inputs.ignore_files.length > 0) args.push(`--ignore_files=${data.inputs.ignore_files.join(',')}`);
 		if (data.inputs.ignore_cio_files.length > 0) args.push(`--ignore_cio_files=${data.inputs.ignore_cio_files.join(',')}`);
@@ -606,6 +612,9 @@
 	function initRunProcessHandlers() {
 		listeners.stdout = runProcess.processStdout('runmodel', (stdData:any) => {
 			data.task.progress = runProcess.getApiOutput(stdData);
+			if (Array.isArray(data.task.progress.plant_review)) {
+				data.page.completed.plantReview = data.task.progress.plant_review;
+			}
 		});
 
 		listeners.stdoutSwat = runProcess.processStdout('run-swat', (stdData:any) => {
@@ -1209,8 +1218,8 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 										density="compact" hide-details></v-checkbox>
 									<select-file-input v-if="data.selection.inputs && data.selection.useCandidatePlants"
 										v-model="data.selection.plantsReference" :value="data.selection.plantsReference"
-										label="Reference plants.plt" file-type="all"
-										hint="Use the authoritative 58-column file and a compatible SWAT+ executable."
+										label="Reference plants.plt (optional)" file-type="all"
+										hint="Use a compatible SWAT+ executable. The reference file fills missing fields once."
 										persistent-hint></select-file-input>
 								</div>
 							</div>
@@ -1356,6 +1365,9 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 				<v-dialog v-model="data.page.completed.show" :max-width="constants.dialogSizes.sm">
 					<v-card title="All selected tasks have completed">
 						<v-card-item>
+							<v-alert v-if="data.page.completed.plantReview.length" type="warning" variant="tonal" class="mb-4">
+								Review the default plant values used for {{ data.page.completed.plantReview.join(', ') }}.
+							</v-alert>
 							<div class="mb-8">
 								<v-btn v-if="!formatters.isNullOrEmpty(data.config.output_last_imported) && !currentProject.isLte" type="button" variant="flat" color="primary" size="large" rounded="xl" to="/check" block class="my-2">Run SWAT+ Check</v-btn>
 								<swat-plus-toolbox-button v-if="!formatters.isNullOrEmpty(data.config.input_files_last_written) && !currentProject.isLte" :ran-swat="!formatters.isNullOrEmpty(data.config.input_files_last_written)" variant="flat" color="primary" size="large" rounded="xl" block class="my-2" no-icon text="Open SWAT+ Toolbox"></swat-plus-toolbox-button>

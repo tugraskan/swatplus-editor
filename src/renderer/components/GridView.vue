@@ -646,7 +646,10 @@ defineExpose({
 						</p>
 					</div>
 					<div v-else-if="formatters.isNullOrEmpty(task.error)">
-						<p>
+						<p v-if="page.import.form.type === 'import_plants'">
+							Import a SWAT+ 58-column plant file. Plants with matching names will be updated in place.
+						</p>
+						<p v-else>
 							Export your existing data to
 							{{ importExportDescription }} or import a {{ importExportDescription }} file of new values. Any existing values in the
 							table with the same name will be updated to match your {{ importExportDescription }} data. Export data first to get a
@@ -667,6 +670,7 @@ defineExpose({
 						<v-btn-toggle v-model="page.import.form.type" color="primary" variant="outlined" mandatory class="mb-4">
 							<v-btn value="import_csv">Import</v-btn>
 							<v-btn value="export_csv">Export</v-btn>
+							<v-btn v-if="props.tableName === 'plant'" value="import_plants">Import plants.plt</v-btn>
 						</v-btn-toggle>
 
 						<select-file-input
@@ -674,11 +678,13 @@ defineExpose({
 							:value="page.import.form.fileName"
 							class="mb-3"
 							:label="
-								page.import.form.type == 'import_csv'
-									? `Select a ${importExportDescription} file to import`
-									: `Select where to save your ${importExportDescription} file`
+								page.import.form.type === 'import_plants'
+									? 'Select a 58-column plants.plt file'
+									: page.import.form.type === 'import_csv'
+										? `Select a ${importExportDescription} file to import`
+										: `Select where to save your ${importExportDescription} file`
 							"
-							:fileType="importExportDescription.toLowerCase()"
+							:fileType="page.import.form.type === 'import_plants' ? 'all' : importExportDescription.toLowerCase()"
 							required
 							:default-file-name="defaultCsvFile"
 							:save-dialog="page.import.form.type == 'export_csv'"

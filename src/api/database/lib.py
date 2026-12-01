@@ -1,5 +1,6 @@
 from peewee import *
 import sqlite3
+from database import plant_layout
 
 
 def bulk_insert(db, table, data):
@@ -35,6 +36,9 @@ def open_db(name):
 def copy_table(table, src, dest, include_id=False, where_stmt=''):
 	src_conn = open_db(src)
 	dest_conn = open_db(dest)
+	if table == 'plants_plt' and set(plant_layout.COLUMNS) <= plant_layout.columns(src_conn):
+		dest_conn.execute('BEGIN IMMEDIATE')
+		plant_layout.ensure_columns(dest_conn)
 
 	sc = src_conn.execute('SELECT * FROM %s %s' % (table, where_stmt))
 	ins = None

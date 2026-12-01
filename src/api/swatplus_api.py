@@ -52,6 +52,8 @@ if __name__ == '__main__':
 	parser.add_argument("--swat_version", type=str, help="editor version", nargs="?")
 	parser.add_argument("--project_description", type=str, help="project name", nargs="?")
 
+	parser.add_argument("--plants_reference", help="58-column reference plants.plt for candidate plant export")
+
 	# import / export csv files
 	parser.add_argument("--file_name", type=str, help="full path of csv file", nargs="?")
 	parser.add_argument("--table_name", type=str, help="database table", nargs="?")
@@ -143,7 +145,7 @@ if __name__ == '__main__':
 		api = GetSwatplusCheckToolbox(args.project_db_file, args.output_db_file, save_to_file=args.file1)
 		print(api.get())
 	elif args.action == "write_files":
-		api = WriteFiles(args.project_db_file, args.swat_version, args.ignore_files, args.ignore_cio_files, args.custom_cio_files)
+		api = WriteFiles(args.project_db_file, args.swat_version, args.ignore_files, args.ignore_cio_files, args.custom_cio_files, plants_reference=args.plants_reference)
 		api.write()
 	elif args.action == "create_database":
 		if args.db_type == "datasets":

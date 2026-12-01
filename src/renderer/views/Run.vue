@@ -141,6 +141,8 @@
 			model: true,
 			output: true,
 			exeFile: '',
+			useCandidatePlants: false,
+			plantsReference: '',
 			swatCheckOnly: false
 		},
 		printGroups: {
@@ -432,6 +434,8 @@
 
 		if (noneSelected.value) {
 			data.page.saveError = 'Please select at least one task to run';
+		} else if (data.selection.inputs && data.selection.useCandidatePlants && !data.selection.plantsReference.trim()) {
+			data.page.saveError = 'Select the 58-column reference plants.plt file.';
 		} else {
 			try {
 				let startTimeUpdate = getDayYearFromDateString(data.timeDisplay.startDate);
@@ -503,6 +507,8 @@
 			'--project_db_file='+ currentProject.projectDb, 
 			'--swat_version='+ selectedExeDescription.value
 		];
+
+		if (data.selection.useCandidatePlants) args.push('--plants_reference=' + data.selection.plantsReference.trim());
 
 		if (data.inputs.ignore_files.length > 0) args.push(`--ignore_files=${data.inputs.ignore_files.join(',')}`);
 		if (data.inputs.ignore_cio_files.length > 0) args.push(`--ignore_cio_files=${data.inputs.ignore_cio_files.join(',')}`);
@@ -1198,6 +1204,14 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 									<span class="text-secondary" v-if="!formatters.isNullOrEmpty(data.config.input_files_last_written)">
 										<br>Last written {{ formatters.toDate(data.config.input_files_last_written) }}
 									</span>
+									<v-checkbox v-if="data.selection.inputs" v-model="data.selection.useCandidatePlants"
+										label="Write 58-column plants.plt for the release candidate"
+										density="compact" hide-details></v-checkbox>
+									<select-file-input v-if="data.selection.inputs && data.selection.useCandidatePlants"
+										v-model="data.selection.plantsReference" :value="data.selection.plantsReference"
+										label="Reference plants.plt" file-type="all"
+										hint="Use the authoritative 58-column file and a compatible SWAT+ executable."
+										persistent-hint></select-file-input>
 								</div>
 							</div>
 						</v-card-item>

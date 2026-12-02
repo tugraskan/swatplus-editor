@@ -6,7 +6,7 @@ from helpers import utils
 from peewee import *
 
 import database.project.config as db
-from database.project import simulation, climate, connect, channel, reservoir, routing_unit, hru, dr, aquifer, link, basin, hydrology, exco, recall, structural, hru_parm_db, ops, lum, change, init, soils, decision_table, regions, config, water_rights
+from database.project import simulation, climate, connect, channel, reservoir, routing_unit, hru, dr, aquifer, link, basin, hydrology, exco, recall, structural, hru_parm_db, ops, lum, change, init, soils, decision_table, regions, config
 
 
 class File_cio(BaseFileModel):
@@ -26,10 +26,6 @@ class File_cio(BaseFileModel):
 		if selected and len(selected) != len(names):
 			raise ValueError('Water allocation requires both place_of_use.wro and point_of_diver.wro.')
 		if not selected:
-			explicitly_excluded = all(name in self.ignored_files for name in names)
-			saved = water_rights.Water_allocation_wro
-			if not explicitly_excluded and saved.table_exists() and saved.select().exists():
-				raise ValueError('This project has saved water allocation settings. In Input Files, provide both place_of_use.wro and point_of_diver.wro or exclude both to run without water allocation.')
 			return (utils.NULL_STR,) * len(names)
 		for name in names:
 			path = Path(self.file_name).parent / name

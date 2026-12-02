@@ -1520,7 +1520,7 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 																<div style="width:30px"><v-checkbox hide-details v-model="data.inputs.ignore_files" :value="f.name" density="compact"></v-checkbox></div>
 																<div>provide my own {{ f.name }}</div>
 															</label>
-															<label class="d-flex align-center" v-if="f.available || cat.category === 'water_rights'">
+															<label class="d-flex align-center" v-if="f.available">
 																<div style="width:30px"><v-checkbox hide-details v-model="data.inputs.ignore_cio_files" :value="f.name" density="compact"></v-checkbox></div>
 																<div>exclude {{ f.name }} from file.cio</div>
 															</label>

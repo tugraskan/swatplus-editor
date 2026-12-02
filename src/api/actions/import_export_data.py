@@ -1,5 +1,6 @@
 from helpers.executable_api import ExecutableApi, Unbuffered
 from helpers import table_mapper
+from database import pesticide_layout
 from database.project.setup import SetupProjectDatabase
 from database.project import base as project_base
 from database.project.recall import Recall_rec, Recall_dat
@@ -151,7 +152,10 @@ class ImportExportData(ExecutableApi):
 			gwflow_writer = gwflow.Gwflow_files('', self.version, self.swat_version, self.db_file)
 			gwflow_writer.read_cell_solute_csv(self.file_name, self.related_id)
 		else:
-			fileio.read_csv_file(self.file_name, self.table, project_base.db, 0, ignore_id_col=self.ignore_id_col, overwrite=fileio.FileOverwrite.replace, remove_spaces_cols=['name'], primary_key=self.column_name)
+			optional_cols = pesticide_layout.DEFAULTS if self.table_name == 'pest' else ()
+			fileio.read_csv_file(self.file_name, self.table, project_base.db, 0, ignore_id_col=self.ignore_id_col,
+								 overwrite=fileio.FileOverwrite.replace, remove_spaces_cols=['name'],
+								 primary_key=self.column_name, optional_cols=optional_cols)
 
 	def export_csv(self):
 		if self.table_name in dtl_names:

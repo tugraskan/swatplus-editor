@@ -44,7 +44,7 @@ def write_csv(file_name, table, ignore_id_col=False, ignored_cols=[], custom_que
 			csv_writer.writerow(values)
 
 
-def read_csv_file(file_name, table, db, expected_cols, ignore_id_col=False, convert_name_to_lower=False, overwrite=FileOverwrite.ignore, remove_spaces_cols=[], return_id_dict=False, replace_id_col=None, replace_id_dict={}, primary_key=None):
+def read_csv_file(file_name, table, db, expected_cols, ignore_id_col=False, convert_name_to_lower=False, overwrite=FileOverwrite.ignore, remove_spaces_cols=[], return_id_dict=False, replace_id_col=None, replace_id_dict={}, primary_key=None, optional_cols=()):
 	csv_file = open(file_name, mode='r')
 
 	dialect = csv.Sniffer().sniff(csv_file.readline())
@@ -62,6 +62,8 @@ def read_csv_file(file_name, table, db, expected_cols, ignore_id_col=False, conv
 	i = 1
 	rows = []
 	fields = table._meta.sorted_fields
+	if hasHeader and optional_cols:
+		fields = [field for field in fields if field.name not in optional_cols or field.name in headerLine]
 	old_name_to_id = {}
 	for val in csv_reader:
 		if expected_cols > 0 and len(val) < expected_cols:
@@ -156,70 +158,69 @@ def read_csv_file(file_name, table, db, expected_cols, ignore_id_col=False, conv
 		return old_to_new_id
 
 
-def read_file(file_name, table, db, expected_cols, ignore_id_col=False, start_line=3, csv=False, convert_name_to_lower=False, overwrite=FileOverwrite.ignore, remove_spaces_cols=[]):
-	file = open(file_name, "r")
-
+def read_file(file_name, table, db, expected_cols, ignore_id_col=False, start_line=3, csv=False, convert_name_to_lower=False, overwrite=FileOverwrite.ignore, remove_spaces_cols=[], ignored_cols=()):
 	if csv:
 		start_line = 2
 
 	i = 1
 	rows = []
-	fields = table._meta.sorted_fields
-	for line in file:
-		if i >= start_line:
-			val = line.split() if not csv else line.split(',')
-			if expected_cols > 0 and len(val) < expected_cols:
-				raise IndexError(
-					'Improperly formatted %s file. Expecting %s columns. Please refer to the SWAT+ IO documentation.' % (ntpath.basename(file_name), expected_cols))
+	fields = [field for field in table._meta.sorted_fields if field.name not in ignored_cols]
+	with open(file_name, "r") as file:
+		for line in file:
+			if i >= start_line:
+				val = line.split() if not csv else line.split(',')
+				if expected_cols > 0 and len(val) < expected_cols:
+					raise IndexError(
+						'Improperly formatted %s file. Expecting %s columns. Please refer to the SWAT+ IO documentation.' % (ntpath.basename(file_name), expected_cols))
 
-			row = {}
-			j = 0
-			for field in fields:
-				skip = False
-				if ignore_id_col and field.name == "id":
-					skip = True
+				row = {}
+				j = 0
+				for field in fields:
+					skip = False
+					if ignore_id_col and field.name == "id":
+						skip = True
 
-				if not skip:
-					value = None
-					if len(val) > j:
-						if convert_name_to_lower and field.name == "name":
-							value = val[j].lower()
-						elif field.name == "description":
-							value = val[j] if val[j] != 'null' else None
-						else:
-							value = val[j]
+					if not skip:
+						value = None
+						if len(val) > j:
+							if convert_name_to_lower and field.name == "name":
+								value = val[j].lower()
+							elif field.name == "description":
+								value = val[j] if val[j] != 'null' else None
+							else:
+								value = val[j]
 
-					if type(value) is str:
-						value = value.replace('"', '')
-						if value == 'null':
-							value = None
+						if type(value) is str:
+							value = value.replace('"', '')
+							if value == 'null':
+								value = None
 					
-					row[field.name] = value if field.name not in remove_spaces_cols else utils.remove_space(value)
+						row[field.name] = value if field.name not in remove_spaces_cols else utils.remove_space(value)
 
-					j += 1
+						j += 1
 
-			add_row = True
-			if overwrite != FileOverwrite.ignore:
-				try:
-					m = table.get(table.name == row['name'])
+				add_row = True
+				if overwrite != FileOverwrite.ignore:
+					try:
+						m = table.get(table.name == row['name'])
 
-					if overwrite == FileOverwrite.replace:
-						query = table.update(row).where(table.id == m.id)
-						result = query.execute()
-						add_row = False
-					elif overwrite == FileOverwrite.rename:
-						k = 1
-						while table.select().where(table.name == '{name}{num}'.format(name=row['name'], num=k)).exists():
-							k += 1
+						if overwrite == FileOverwrite.replace:
+							query = table.update(row).where(table.id == m.id)
+							result = query.execute()
+							add_row = False
+						elif overwrite == FileOverwrite.rename:
+							k = 1
+							while table.select().where(table.name == '{name}{num}'.format(name=row['name'], num=k)).exists():
+								k += 1
 
-						row['name'] = '{name}{num}'.format(name=row['name'], num=k)
-				except table.DoesNotExist:
-					pass
+							row['name'] = '{name}{num}'.format(name=row['name'], num=k)
+					except table.DoesNotExist:
+						pass
 
-			if add_row:
-				rows.append(row)
+				if add_row:
+					rows.append(row)
 			
-		i += 1
+			i += 1
 
 	db_lib.bulk_insert(db, table, rows)
 
@@ -394,8 +395,8 @@ class BaseFileModel:
 					file.write("\n")
 					i += 1
 
-	def read_default_table(self, table, db, expected_cols, ignore_id_col=False, start_line=3, csv=False, convert_name_to_lower=False, overwrite=FileOverwrite.ignore):
-		read_file(self.file_name, table, db, expected_cols, ignore_id_col, start_line, csv, convert_name_to_lower, overwrite)
+	def read_default_table(self, table, db, expected_cols, ignore_id_col=False, start_line=3, csv=False, convert_name_to_lower=False, overwrite=FileOverwrite.ignore, ignored_cols=()):
+		read_file(self.file_name, table, db, expected_cols, ignore_id_col, start_line, csv, convert_name_to_lower, overwrite, ignored_cols=ignored_cols)
 
 
 	# keep still for smaller uses like aquifers and calibration

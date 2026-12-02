@@ -5,6 +5,7 @@ from playhouse.shortcuts import model_to_dict
 from peewee import *
 
 from .defaults import DefaultRestMethods, RestHelpers
+from database import pesticide_layout
 from database.project import hru_parm_db as db
 from database.datasets import hru_parm_db as ds
 
@@ -170,10 +171,20 @@ def pesticidesMany():
 
 @bp.route('/pesticides/datasets/<name>', methods=['GET'])
 def pesticidesDatasets(name):
-	if request.method == 'GET':
-		return DefaultRestMethods.get_datasets_name(name, ds.Pesticide_pst, pesticide_name)
+	has_db, error = rh.init(request.headers.get(rh.PROJECT_DB), request.headers.get(rh.DATASETS_DB))
+	if not has_db:
+		abort(400, error)
 
-	abort(405, 'HTTP Method not allowed.')
+	table = ds.Pesticide_pst
+	try:
+		columns = pesticide_layout.existing_columns(table._meta.database)
+		fields = [field for field in table._meta.sorted_fields if field.name in columns]
+		item = table.select(*fields).where(table.name == name).dicts().get_or_none()
+		if item is None:
+			abort(400, f'{pesticide_name} {name} does not exist')
+		return {**pesticide_layout.DEFAULTS, **item}
+	finally:
+		rh.close()
 
 # Pathogens.pth
 

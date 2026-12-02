@@ -2,7 +2,7 @@ from peewee import *
 from . import base, config, simulation, climate, link, channel, reservoir, dr, exco, recall, hydrology, routing_unit, aquifer, \
 	basin, hru_parm_db, structural, ops, decision_table, init, lum, soils, \
 	change, regions, hru, connect, gis, water_rights, salts
-from database import lib
+from database import lib, pesticide_layout
 from database.datasets import base as datasets_base, definitions as dataset_defs, decision_table as dataset_dts
 import os, os.path
 from shutil import copyfile, copy
@@ -12,6 +12,8 @@ class SetupProjectDatabase():
 	@staticmethod
 	def init(project_db:str, datasets_db:str = None):
 		base.db.init(project_db, pragmas={'journal_mode': 'off'})
+		if os.path.isfile(project_db):
+			pesticide_layout.ensure_columns(base.db)
 		if datasets_db:
 			datasets_base.db.init(datasets_db, pragmas={'journal_mode': 'off'})
 

@@ -371,13 +371,15 @@ class Plant_gro_sft(BaseFileModel):
 				file.write("\n")
 				
 				header_cols = [col(table.name, direction="left"),
-							   col("num", not_in_db=True, padding_override=utils.DEFAULT_INT_PAD)]
+							   col("num", not_in_db=True, padding_override=utils.DEFAULT_INT_PAD),
+							   col("nspu", not_in_db=True, padding_override=utils.DEFAULT_INT_PAD)]
 				self.write_headers(file, header_cols)
 				file.write("\n")
 
 				for row in table.select().order_by(table.id):
 					row_cols = [col(row.name, direction="left"),
-								col(len(row.items))]
+								col(len(row.items)),
+								col(0)]
 					self.write_row(file, row_cols)
 					file.write("\n")
 

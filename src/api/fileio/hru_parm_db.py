@@ -1,12 +1,14 @@
 import math
 import re
 
+from peewee import fn
+
 from .base import BaseFileModel
 from database.project import base as project_base
 from database.project import hru_parm_db as project_parmdb
 from database.datasets import base as datasets_base
 from database.datasets import hru_parm_db as datasets_parmdb
-from database import lib as db_lib, plant_layout
+from database import lib as db_lib, plant_layout, pesticide_layout
 
 from helpers import utils
 import database.project.hru_parm_db as db
@@ -202,14 +204,50 @@ class Pesticide_pst(BaseFileModel):
 		self.version = version
 		self.swat_version = swat_version
 
-	def read(self, database ='project'):
-		if database == 'project':
-			self.read_default_table(project_parmdb.Pesticide_pst, project_base.db, 0, ignore_id_col=True)
-		else:
-			self.read_default_table(datasets_parmdb.Pesticide_pst, datasets_base.db, 0, ignore_id_col=True)
+	def read(self, database='project'):
+		table = project_parmdb.Pesticide_pst if database == 'project' else datasets_parmdb.Pesticide_pst
+		rows = []
+		with open(self.file_name, encoding='utf-8-sig') as source:
+			next(source, '')
+			header = next(source, '').lower().split()
+			settings = pesticide_layout.DEFAULTS.keys() & set(header)
+			if settings and settings != pesticide_layout.DEFAULTS.keys():
+				raise ValueError(f'{self.file_name}: the two pesticide settings must be supplied together.')
+			fields = [field.name for field in table._meta.sorted_fields
+					  if field.name not in ('id', 'description')
+					  and (field.name not in pesticide_layout.DEFAULTS or field.name in settings)]
+			for line_no, line in enumerate(source, start=3):
+				if not line.strip():
+					continue
+				tokens = line.strip().split(maxsplit=len(fields))
+				if len(tokens) < len(fields):
+					raise ValueError(f'{self.file_name}, line {line_no}: missing pesticide fields.')
+				record = {'name': tokens[0]}
+				try:
+					for field, token in zip(fields[1:], tokens[1:]):
+						value = float(token.replace('D', 'E').replace('d', 'e'))
+						if not math.isfinite(value):
+							raise ValueError(token)
+						record[field] = value
+				except ValueError as error:
+					raise ValueError(f'{self.file_name}, line {line_no}: invalid pesticide value for {field}.') from error
+				record['description'] = None
+				if len(tokens) > len(fields):
+					description = tokens[-1]
+					if description.startswith("'") and description.endswith("'"):
+						description = description[1:-1].replace("''", "'")
+					record['description'] = description or None
+				rows.append(record)
+		database = table._meta.database
+		pesticide_layout.ensure_columns(database)
+		db_lib.bulk_insert(database, table, rows)
 
 	def write(self):
-		self.write_default_table(db.Pesticide_pst, True)
+		table = db.Pesticide_pst
+		description = fn.COALESCE(table.description, '')
+		description = fn.QUOTE(fn.REPLACE(fn.REPLACE(description, '\r', ' '), '\n', ' ')).alias('description')
+		fields = [description if field is table.description else field for field in table._meta.sorted_fields]
+		self.write_custom_query_table(table, table.select(*fields).order_by(table.id), ignore_id_col=True)
 
 
 class Urban_urb(BaseFileModel):
@@ -299,10 +337,13 @@ class Pathogens_pth(BaseFileModel):
 		self.swat_version = swat_version
 
 	def read(self, database ='project'):
-		if database == 'project':
-			self.read_default_table(project_parmdb.Pathogens_pth, project_base.db, 0, ignore_id_col=True)
-		else:
-			self.read_default_table(datasets_parmdb.Pathogens_pth, datasets_base.db, 0, ignore_id_col=True)
+		table = project_parmdb.Pathogens_pth if database == 'project' else datasets_parmdb.Pathogens_pth
+		with open(self.file_name, encoding='utf-8-sig') as source:
+			next(source, '')
+			header = next(source, '').lower().split()
+
+		ignored = () if 'swf' in header else ('swf',)
+		self.read_default_table(table, table._meta.database, 19 - len(ignored), ignore_id_col=True, ignored_cols=ignored)
 
 	def write(self):
-		self.write_default_table(db.Pathogens_pth, True)
+		self.write_default_table(db.Pathogens_pth, True, ignored_cols=['swf'])

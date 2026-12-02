@@ -1,3 +1,5 @@
+import re
+
 from .base import BaseFileModel, FileColumn as col
 from peewee import *
 from database.project import init
@@ -140,7 +142,18 @@ class Hyd_sed_lte_cha(BaseFileModel):
 		raise NotImplementedError('Reading not implemented yet.')
 
 	def write(self):
-		self.write_default_table(db.Hyd_sed_lte_cha, ignore_id_col=True, non_zero_min_cols=['wd','dp','slp','len'], non_zero_min_vals=[0.001,0.001])
+		table = db.Hyd_sed_lte_cha
+		for row in table.select(table.name, table.order):
+			value = (row.order or '').strip(' \t\r\n')
+			if value and not re.fullmatch(r'[+-]?[0-9]+', value):
+				raise ValueError(f'{row.name}: channel order must be a whole number.')
+
+		order = fn.COALESCE(fn.NULLIF(fn.TRIM(table.order, ' \t\r\n'), ''), '0').alias('order')
+		fields = [order if field is table.order else field for field in table._meta.sorted_fields]
+		query = table.select(*fields).order_by(table.id)
+		self.write_custom_query_table(table, query, ignore_id_col=True,
+									  non_zero_min_cols=['wd', 'dp', 'slp', 'len'],
+									  non_zero_min_vals=[0.001, 0.001])
 
 
 class Channel_lte_cha(BaseFileModel):

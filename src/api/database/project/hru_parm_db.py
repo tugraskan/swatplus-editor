@@ -97,6 +97,8 @@ class Pesticide_pst(base.BaseModel):
 	ben_bury = DoubleField()
 	ben_hlife = DoubleField()
 	pl_uptake = DoubleField(default=0)
+	harvest_sink = DoubleField(default=1.0, constraints=[SQL('DEFAULT 1.0')])
+	resistance_n = DoubleField(default=1.0, constraints=[SQL('DEFAULT 1.0')])
 	description = TextField(null=True)
 	
 
@@ -118,7 +120,7 @@ class Pathogens_pth(base.BaseModel):
 	grow_cha = DoubleField()
 	die_res = DoubleField()
 	grow_res = DoubleField()
-	swf = DoubleField()
+	swf = DoubleField(default=0)
 	conc_min = DoubleField()
 
 

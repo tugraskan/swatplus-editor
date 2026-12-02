@@ -44,7 +44,7 @@ class Hru_data_hru(BaseFileModel):
 					file.write(utils.key_name_pad(row.soil_plant_init))
 					file.write(utils.key_name_pad(row.surf_stor))
 					file.write(utils.key_name_pad(row.snow))
-					file.write(utils.string_pad(row.field))
+					file.write(utils.key_name_pad(row.field))
 					file.write("\n")
 					i += 1
 

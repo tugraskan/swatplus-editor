@@ -315,9 +315,8 @@ class SetupDatasetsDatabase():
 			{'classification': 13, 'order_in_class': 2, 'default_file_name': 'herd.hrd', 'database_table': 'herd_hrd', 'is_core_file': False},
 			{'classification': 13, 'order_in_class': 3, 'default_file_name': 'ranch.hrd', 'database_table': 'ranch_hrd', 'is_core_file': False},
 			
-			{'classification': 14, 'order_in_class': 1, 'default_file_name': 'define.wro', 'database_table': 'define_wro', 'is_core_file': False},
-			{'classification': 14, 'order_in_class': 2, 'default_file_name': 'element.wro', 'database_table': 'element_wro', 'is_core_file': False},
-			{'classification': 14, 'order_in_class': 3, 'default_file_name': 'water_rights.wro', 'database_table': 'water_rights_wro', 'is_core_file': False},
+			{'classification': 14, 'order_in_class': 1, 'default_file_name': 'place_of_use.wro', 'database_table': 'place_of_use_wro', 'is_core_file': False},
+			{'classification': 14, 'order_in_class': 2, 'default_file_name': 'point_of_diver.wro', 'database_table': 'point_of_diver_wro', 'is_core_file': False},
 			
 			{'classification': 15, 'order_in_class': 1, 'default_file_name': 'chan-surf.lin', 'database_table': 'chan_surf_lin', 'is_core_file': False},
 			{'classification': 15, 'order_in_class': 2, 'default_file_name': 'chan-aqu.lin', 'database_table': 'chan_aqu_lin', 'is_core_file': False},

@@ -510,8 +510,8 @@
 		if (installedReference) args.push('--datasets_db_file=' + installedReference);
 
 		if (data.inputs.ignore_files.length > 0) args.push(`--ignore_files=${data.inputs.ignore_files.join(',')}`);
-		if (data.inputs.ignore_cio_files.length > 0) args.push(`--ignore_cio_files=${data.inputs.ignore_cio_files.join(',')}`);
-		if (data.inputs.custom_cio_files.length > 0) args.push(`--custom_cio_files=${data.inputs.custom_cio_files.join(',')}`);
+		args.push(`--ignore_cio_files=${data.inputs.ignore_cio_files.join(',')}`);
+		args.push(`--custom_cio_files=${data.inputs.custom_cio_files.join(',')}`);
 
 		runTask(false, args, '', '');
 	}
@@ -1512,7 +1512,7 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 										<td><b>{{cat.category}}</b></td>
 										<td v-for="f in cat.files" :key="f.name" style="white-space: nowrap;">
 											<v-btn variant="text" append-icon="fas fa-angle-down" class="plain-button" :color="inputCustomizationColor(f.name)">
-												{{ f.available ? f.name : 'none' }}
+												{{ f.available || cat.category === 'water_rights' ? f.name : 'none' }}
 												<v-menu activator="parent">
 													<v-card>
 														<v-card-item>
@@ -1520,7 +1520,7 @@ Please check your TxtInOut/diagnostics.out file for any information, and contact
 																<div style="width:30px"><v-checkbox hide-details v-model="data.inputs.ignore_files" :value="f.name" density="compact"></v-checkbox></div>
 																<div>provide my own {{ f.name }}</div>
 															</label>
-															<label class="d-flex align-center" v-if="f.available">
+															<label class="d-flex align-center" v-if="f.available || cat.category === 'water_rights'">
 																<div style="width:30px"><v-checkbox hide-details v-model="data.inputs.ignore_cio_files" :value="f.name" density="compact"></v-checkbox></div>
 																<div>exclude {{ f.name }} from file.cio</div>
 															</label>

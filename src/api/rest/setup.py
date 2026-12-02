@@ -8,6 +8,7 @@ from actions import import_gis, setup_project
 from actions.get_swatplus_check import GetSwatplusCheck
 from actions.get_swatplus_check_toolbox import GetSwatplusCheckToolbox
 from database.project import config, gis, climate, connect, simulation, regions, basin
+from database.project.config import FILE_CIO_DEFAULT, FILE_CIO_USER_PROVIDED, FILE_CIO_NONE
 from database.output import check_toolbox
 from database import lib
 from fileio import config as fileio_config
@@ -15,10 +16,6 @@ from fileio import config as fileio_config
 from helpers import utils
 from datetime import datetime
 import os.path
-
-FILE_CIO_DEFAULT = 0
-FILE_CIO_USER_PROVIDED = 1
-FILE_CIO_NONE = 2
 
 bp = Blueprint('setup', __name__, url_prefix='/setup')
 
@@ -178,6 +175,7 @@ def getInfo():
 		return jsonify(info)
 	
 def getFileCio():
+	config.File_cio.ensure_water_allocation_inputs()
 	is_lte = False
 	c = config.Project_config.get_or_none()
 	if c is not None:
@@ -199,6 +197,8 @@ def getFileCio():
 		conditions = classifications.get(row.name, {})
 		item_files = []
 		for f in row.files:
+			if row.name == 'water_rights' and f.file_name not in config.WATER_ALLOCATION_INPUTS:
+				continue
 			avail = conditions.get(f.order_in_class, False)
 			item_files.append({ 'name': f.file_name, 'available': avail})
 			if f.customization == FILE_CIO_USER_PROVIDED and avail:

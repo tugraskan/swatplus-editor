@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from .base import BaseFileModel, FileColumn as col
 from helpers import utils
 
@@ -18,7 +20,25 @@ class File_cio(BaseFileModel):
 	def read(self):
 		raise NotImplementedError('Reading not implemented yet.')
 	
+	def water_allocation_inputs(self):
+		names = db.WATER_ALLOCATION_INPUTS
+		selected = set(names).intersection(self.custom_files).difference(self.ignored_files)
+		if selected and len(selected) != len(names):
+			raise ValueError('Water allocation requires both place_of_use.wro and point_of_diver.wro.')
+		if not selected:
+			explicitly_excluded = all(name in self.ignored_files for name in names)
+			saved = water_rights.Water_allocation_wro
+			if not explicitly_excluded and saved.table_exists() and saved.select().exists():
+				raise ValueError('This project has saved water allocation settings. In Input Files, provide both place_of_use.wro and point_of_diver.wro or exclude both to run without water allocation.')
+			return (utils.NULL_STR,) * len(names)
+		for name in names:
+			path = Path(self.file_name).parent / name
+			if not path.is_file() or path.stat().st_size == 0:
+				raise ValueError(f'Place a nonempty {name} in the input files folder before writing water allocation inputs.')
+		return names
+
 	def write(self):
+		water_allocation = self.water_allocation_inputs()
 		is_lte = False
 		is_netcdf = False
 		nc_filename = None
@@ -46,6 +66,12 @@ class File_cio(BaseFileModel):
 			for row in query:
 				utils.write_string(file, row.name, direction="left")
 				
+				if row.name == 'water_rights':
+					for name in water_allocation:
+						utils.write_string(file, name, direction="left")
+					file.write("\n")
+					continue
+
 				conditions = classifications.get(row.name, {})
 				
 				# Handle path rows for netcdf format - override with nc filename
@@ -199,12 +225,6 @@ class File_cio(BaseFileModel):
 			2: aquifer.Aquifer_aqu.select().count() > 0
 		}
 
-		water_rights_conditions = {
-			1: water_rights.Water_allocation_wro.select().count() > 0,
-			2: False,
-			3: False
-		}
-		
 		link_conditions = {
 			1: link.Chan_surf_lin.select().count() > 0,
 			2: False #connect.Aquifer_con.select().count() > 0
@@ -331,7 +351,6 @@ class File_cio(BaseFileModel):
 			"recall": recall_conditions,
 			"dr": dr_conditions,
 			"aquifer": aquifer_conditions,
-			"water_rights": water_rights_conditions,
 			"link": link_conditions,
 			"hydrology": hydrology_conditions,
 			"structural": structural_conditions,

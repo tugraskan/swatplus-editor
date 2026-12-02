@@ -6,6 +6,7 @@
 - Update bundled plant defaults from the authoritative reference database.
 - Export the model's pesticide uptake settings and correct the pathogen minimum concentration column.
 - Correct exports for HRUs with assigned fields, blank channel orders, and plant growth calibration regions.
+- Include prepared place-of-use and point-of-diversion files through Run → Input Files for water allocation.
 - Remove the green bean (grbn) plant and its dedicated land-use preset from new-project defaults. Existing projects retain their plant records.
 
 ### SWAT+ Editor 4.1.0

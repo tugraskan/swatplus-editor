@@ -2,13 +2,13 @@ from helpers.executable_api import ExecutableApi, Unbuffered
 from database import lib as db_lib, plant_layout
 from database.project import base as project_base
 from database.project.setup import SetupProjectDatabase
-from database.project.config import Project_config
+from database.project.config import Project_config, WATER_ALLOCATION_INPUTS, FILE_CIO_USER_PROVIDED, FILE_CIO_NONE
 from database.project.config import File_cio as project_file_cio, File_cio_classification
 from database.project.basin import Codes_bsn
 from database.project.climate import Weather_file
 from database.project.salts import Salt_module
 
-from fileio import connect, exco, dr, recall, climate, channel, aquifer, hydrology, reservoir, hru, lum, soils, init, routing_unit, regions, salts, simulation, hru_parm_db, config, ops, structural, decision_table, basin, change, water_rights, gwflow
+from fileio import connect, exco, dr, recall, climate, channel, aquifer, hydrology, reservoir, hru, lum, soils, init, routing_unit, regions, salts, simulation, hru_parm_db, config, ops, structural, decision_table, basin, change, gwflow
 from helpers import utils
 
 import sys
@@ -21,7 +21,7 @@ NULL_FILE = "null"
 
 
 class WriteFiles(ExecutableApi):
-	def __init__(self, project_db_file, swat_version, ignored_files=[], ignored_cio_files=[], custom_cio_files=[], plants_reference=None,
+	def __init__(self, project_db_file, swat_version, ignored_files=None, ignored_cio_files=None, custom_cio_files=None, plants_reference=None,
 				 plant_reference_db=None):
 		self.__abort = False
 		SetupProjectDatabase.init(project_db_file)
@@ -30,6 +30,10 @@ class WriteFiles(ExecutableApi):
 		self.ignored_files = ignored_files if ignored_files is not None else []
 		self.ignored_cio_files = ignored_cio_files if ignored_cio_files is not None else []
 		self.custom_cio_files = custom_cio_files if custom_cio_files is not None else []
+		if ignored_cio_files is None and custom_cio_files is None and project_file_cio.table_exists():
+			saved_water_files = project_file_cio.select().where(project_file_cio.file_name.in_(WATER_ALLOCATION_INPUTS))
+			self.custom_cio_files.extend(file.file_name for file in saved_water_files if file.customization == FILE_CIO_USER_PROVIDED)
+			self.ignored_cio_files.extend(file.file_name for file in saved_water_files if file.customization == FILE_CIO_NONE)
 		self.plants_reference_file = plants_reference
 
 		try:
@@ -80,6 +84,10 @@ class WriteFiles(ExecutableApi):
 			bigger_step = 10
 			total = 0
 
+			cio = config.File_cio(os.path.join(self.__dir, "file.cio"), self.__version, self.__swat_version,
+								  self.ignored_cio_files, self.custom_cio_files)
+			cio.water_allocation_inputs()
+
 			"""gwflow_ini_file = os.path.join(self.__dir, '../', 'gwflow.ini')
 			if not os.path.exists(gwflow_ini_file):
 				gwflow_ini_file = os.path.join(self.__dir, 'gwflow.ini')"""
@@ -117,9 +125,6 @@ class WriteFiles(ExecutableApi):
 			total += small_step
 
 			self.write_herd(total, small_step)
-			total += small_step
-
-			self.write_water_rights(total, small_step)
 			total += small_step
 
 			self.write_link(total, small_step)
@@ -165,7 +170,7 @@ class WriteFiles(ExecutableApi):
 			total += step
 
 			self.update_file_status(total, "file.cio")
-			config.File_cio(os.path.join(self.__dir, "file.cio"), self.__version, self.__swat_version, self.ignored_cio_files, self.custom_cio_files).write()
+			cio.write()
 			total += step
 
 			if gwflow_writer.exists():
@@ -559,18 +564,6 @@ class WriteFiles(ExecutableApi):
 
 	def write_herd(self, start_prog, allocated_prog):
 		pass
-
-	def write_water_rights(self, start_prog, allocated_prog):
-		num_files = 1
-		files = self.get_file_names("water_rights", num_files)
-
-		prog_step = round(allocated_prog / num_files)
-		prog = start_prog
-
-		water_allocation_wro_file = files[0].strip()
-		if water_allocation_wro_file != NULL_FILE:
-			self.update_file_status(prog, water_allocation_wro_file)
-			water_rights.Water_allocation_wro(os.path.join(self.__dir, water_allocation_wro_file), self.__version, self.__swat_version).write()
 
 	def write_link(self, start_prog, allocated_prog):
 		pass

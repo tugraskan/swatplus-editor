@@ -1,6 +1,12 @@
 from peewee import *
 from . import base
 
+
+WATER_ALLOCATION_INPUTS = ('place_of_use.wro', 'point_of_diver.wro')
+FILE_CIO_DEFAULT = 0
+FILE_CIO_USER_PROVIDED = 1
+FILE_CIO_NONE = 2
+
 class File_cio_classification(base.BaseModel):
 	name = CharField()
 
@@ -9,7 +15,19 @@ class File_cio(base.BaseModel):
 	classification = ForeignKeyField(File_cio_classification, on_delete='CASCADE', related_name='files')
 	order_in_class = IntegerField()
 	file_name = CharField()
-	customization = IntegerField(default=0)
+	customization = IntegerField(default=FILE_CIO_DEFAULT)
+
+	@classmethod
+	def ensure_water_allocation_inputs(cls):
+		group = File_cio_classification.get_or_none(File_cio_classification.name == 'water_rights')
+		if group is None:
+			return
+		existing = cls.select(cls.file_name).where(cls.classification == group)
+		if set(WATER_ALLOCATION_INPUTS) <= {row.file_name for row in existing}:
+			return
+		with base.db.atomic('IMMEDIATE'):
+			for position, filename in enumerate(WATER_ALLOCATION_INPUTS, 1):
+				cls.get_or_create(classification=group, file_name=filename, defaults={'order_in_class': position})
 
 
 class Project_config(base.BaseModel):

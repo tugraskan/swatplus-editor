@@ -40,11 +40,14 @@
 
 <template>
 	<project-container :loading="data.page.loading" :load-error="data.page.error">
-		<file-header input-file="water_allocation.wro" docs-path="water-allocation/water_allocation.wro" use-io>
+		<file-header input-file="place_of_use.wro" docs-path="water-allocation" use-io>
 			<router-link to="/edit/water-rights/allocation">Water Allocation</router-link>
 			/ Edit
 		</file-header>
 
+		<v-alert type="info" variant="tonal" class="mb-4">
+			These earlier project settings are saved for reference. Provide the new files in Run → Input Files.
+		</v-alert>
 		<water-allocation-form is-update :item="data.item"></water-allocation-form>
 	</project-container>
 </template>

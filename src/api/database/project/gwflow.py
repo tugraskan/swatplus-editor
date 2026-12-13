@@ -156,13 +156,6 @@ class Gwflow_pump(base.BaseModel):
 		table_name = 'pumpex_gw'
 
 
-class Gwflow_hru_pump_obs(base.BaseModel):
-	hru_id = IntegerField(primary_key=True)
-
-	class Meta:
-		table_name = 'hru_pump_gw'
-
-
 class Gwflow_tvhead(base.BaseModel):
 	cell_id = IntegerField()
 	year = IntegerField()

@@ -154,6 +154,7 @@ class UpdateProject(ExecutableApi):
 		if not self.name_exists(simulation.Print_prt_object, 'gwflow_solute'): simulation.Print_prt_object.create(name='gwflow_solute', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
 		if not self.name_exists(simulation.Print_prt_object, 'gwflow_obs'): simulation.Print_prt_object.create(name='gwflow_obs', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
 		if not self.name_exists(simulation.Print_prt_object, 'gwflow_pump'): simulation.Print_prt_object.create(name='gwflow_pump', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
+		if not self.name_exists(simulation.Print_prt_object, 'gwflow_cell'): simulation.Print_prt_object.create(name='gwflow_cell', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
 
 		try:
 			db = SqliteDatabase(project_db, timeout=10)
@@ -202,7 +203,7 @@ class UpdateProject(ExecutableApi):
 			with base.db.atomic():
 				base.db.create_tables([gwflow.Gwflow_config, gwflow.Gwflow_zone, gwflow.Gwflow_cell, gwflow.Gwflow_cell_connection, gwflow.Gwflow_hrucell,
 					gwflow.Gwflow_lsucell, gwflow.Gwflow_chancell, gwflow.Gwflow_fpcell, gwflow.Gwflow_rescell, gwflow.Gwflow_pump,
-					gwflow.Gwflow_hru_pump_obs, gwflow.Gwflow_tvhead, gwflow.Gwflow_obs, gwflow.Gwflow_out_times, gwflow.Gwflow_solute,
+					gwflow.Gwflow_tvhead, gwflow.Gwflow_obs, gwflow.Gwflow_out_times, gwflow.Gwflow_solute,
 					gwflow.Gwflow_cell_solute, gwflow.Gwflow_wetland, gwflow.Gwflow_sw_group, gwflow.Gwflow_pond, gwflow.Gwflow_pond_solute,
 					gwflow.Gwflow_pond_cell, gwflow.Gwflow_phreato, gwflow.Gwflow_phreato_cell, gwflow.Gwflow_chan_depth, gwflow.Gwflow_pond_div,], safe=True)
 				

@@ -8,6 +8,9 @@
 - Correct exports for HRUs with assigned fields, blank channel orders, and plant growth calibration regions.
 - Include prepared place-of-use and point-of-diversion files through Run → Input Files for water allocation.
 - Remove the green bean (grbn) plant and its dedicated land-use preset from new-project defaults. Existing projects retain their plant records.
+- Add the print.prt gwflow cell output option (Run → Print settings → gwflow → Cells), read by SWAT+ dev from 9ad57fe. It is written to print.prt only when one of its flags is on, because earlier SWAT+ executables, including the bundled one, stop on it.
+- Stop writing hru_pump.gw, which SWAT+ no longer reads; an old copy is removed from the input files folder on export. The gwflow HRU pumping print option is hidden by default since current SWAT+ ignores it.
+- Calibration parameters: replace usle_c with lmf_mat and bank_exp with w_yr to match the names SWAT+ accepts. Existing projects keep usle_c or bank_exp only while a calibration still uses them.
 
 ### SWAT+ Editor 4.1.0
 

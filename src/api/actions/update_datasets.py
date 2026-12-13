@@ -115,6 +115,7 @@ class UpdateDatasets(ExecutableApi):
 		if not self.name_exists(dataset_print_prt_object, 'gwflow_solute'): dataset_print_prt_object.create(name='gwflow_solute', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
 		if not self.name_exists(dataset_print_prt_object, 'gwflow_obs'): dataset_print_prt_object.create(name='gwflow_obs', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
 		if not self.name_exists(dataset_print_prt_object, 'gwflow_pump'): dataset_print_prt_object.create(name='gwflow_pump', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
+		if not self.name_exists(dataset_print_prt_object, 'gwflow_cell'): dataset_print_prt_object.create(name='gwflow_cell', daily=0, monthly=0, yearly=0, avann=0, print_prt_id=1)
 
 		try:
 			db = SqliteDatabase(datasets_db, timeout=10)

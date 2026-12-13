@@ -172,6 +172,8 @@ class Print_prt(BaseFileModel):
 				for obj in row.objects.order_by(obj_table.id):
 					if obj.name in already_written:
 						continue
+					if obj.name == db.GWFLOW_CELL and not (obj.daily or obj.monthly or obj.yearly or obj.avann):
+						continue
 					utils.write_string(file, obj.name, direction="left")
 					utils.write_bool_yn(file, obj.daily)
 					utils.write_bool_yn(file, obj.monthly)

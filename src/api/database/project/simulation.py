@@ -2,8 +2,7 @@ from peewee import *
 from .base import BaseModel
 
 
-# print.prt row that turns on the gwflow_cell_wb/heat/sol output files. Models before it reject the row,
-# and with every flag off it changes nothing, so the print.prt writer leaves it out until a flag is on.
+# print.prt row that turns on the gwflow_cell_wb/heat/sol output files (SWAT+ dev from 9ad57fe).
 GWFLOW_CELL = 'gwflow_cell'
 
 

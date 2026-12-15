@@ -19,7 +19,7 @@ class SwatplusDevInputsTest(unittest.TestCase):
             change.Cal_parms_cal, change.Calibration_cal,
         ])
 
-    def test_gwflow_cell_is_added_once_and_written_only_when_on(self):
+    def test_gwflow_cell_is_added_once_and_always_written(self):
         simulation.Print_prt_object.ensure_gwflow_cell()  # no print.prt yet: nothing to attach to
         self.assertEqual(simulation.Print_prt_object.select().count(), 0)
 
@@ -34,8 +34,8 @@ class SwatplusDevInputsTest(unittest.TestCase):
 
         output = self.root / "print.prt"
         simulation_io.Print_prt(str(output), "test", "test").write()
-        names = [line.split()[0] for line in output.read_text().splitlines()[1:] if line.split()]
-        self.assertNotIn("gwflow_cell", names)
+        written = [line.split() for line in output.read_text().splitlines() if line.startswith("gwflow_cell")]
+        self.assertEqual(written, [["gwflow_cell", "n", "n", "n", "n"]])
 
         cell.monthly = True
         cell.save()

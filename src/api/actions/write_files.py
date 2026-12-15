@@ -4,7 +4,6 @@ from database.project import base as project_base
 from database.project.setup import SetupProjectDatabase
 from database.project.config import Project_config, WATER_ALLOCATION_INPUTS, FILE_CIO_USER_PROVIDED, FILE_CIO_NONE
 from database.project.config import File_cio as project_file_cio, File_cio_classification
-from database.project.basin import Codes_bsn
 from database.project.climate import Weather_file
 from database.project.salts import Salt_module
 from database.project.simulation import Print_prt_object
@@ -42,8 +41,6 @@ class WriteFiles(ExecutableApi):
 			config = Project_config.get()
 			Print_prt_object.ensure_gwflow_cell()
 			Cal_parms_cal.ensure_model_names()
-			if Codes_bsn.select().where(Codes_bsn.event != 0).exists():
-				sys.exit('This Editor writes 58 plant columns. NAM projects with event enabled require 59.')
 			if plants_reference:
 				self.plants_reference = hru_parm_db.Plants_plt.read_reference(plants_reference)
 			else:

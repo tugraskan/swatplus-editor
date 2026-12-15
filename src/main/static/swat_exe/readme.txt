@@ -1,20 +1,27 @@
-The Editor dev branch bundles the SWAT+ plant-format release candidate.
+The Editor dev branch bundles SWAT+ built from swat-model/swatplus dev.
 
-Candidate source commit
-c32bcd39af03645d0c9a7e75d8d4c5786bf8cea6
-https://github.com/tugraskan/swatplus_ug/commit/c32bcd39af03645d0c9a7e75d8d4c5786bf8cea6
+Source commit
+5d5a7a5392dd85cb222d79b88a9e83fc562c624b (2026-12-14)
+https://github.com/swat-model/swatplus/commit/5d5a7a5392dd85cb222d79b88a9e83fc562c624b
+It includes the 58-column plants.plt reader (swat-model/swatplus#387) and the
+print.prt gwflow_cell option.
 
-Windows x64
-GNU Fortran 12.2, static runtime, Release build. The Windows GNU Release build
-uses the same Fortran dialect and floating-point flags as GNU Release on Linux
-(no debug bounds checks, floating-point traps or signaling NaNs). The model
-source is unchanged.
-SHA-256 89f3c934a5dbb0da4df2f054ab902609217769bcce453635d44257d1db3533d2
+Both builds use the repository's CMakeLists.txt, Release type (-O, no debug
+checks or floating-point traps), linked statically, version tag 5d5a7a53.
 
 Linux x64
-GNU build from the pinned source run, linked statically.
-https://github.com/tugraskan/swatplus_ug/actions/runs/46734800916
-SHA-256 eb676a0794b204b7101b2f2b8304543d46fa046ae7913330240dddaa2e93e018
+GNU Fortran 13.3.0 (Ubuntu 24.04).
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTAG=5d5a7a53
+SHA-256 a95e8007f4ad9f173a0a5311600530e28098a66ee8681e4b975036871c83fb04
+
+Windows x64
+Cross-compiled on Ubuntu 24.04 with MinGW-w64 GNU Fortran 13 (win32 threads),
+same CMake command plus a toolchain file setting CMAKE_SYSTEM_NAME=Windows and
+x86_64-w64-mingw32-gfortran-win32. Imports only KERNEL32.dll and msvcrt.dll.
+SHA-256 a845c94d69127b5a4443f4f1679d164b689c1e769e34d96d6859faf3e88ae547
+
+macOS
+No build is bundled; a macOS executable has to be built on a Mac.
 
 If you would like to provide your own SWAT+ model version, you may copy your executable files into this folder, then open the exe-options.csv file and add a new row with the description and file name of your custom executable.
 

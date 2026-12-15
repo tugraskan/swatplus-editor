@@ -745,6 +745,10 @@ class WriteFiles(ExecutableApi):
 		if fertilizer_frt_file != NULL_FILE:
 			self.update_file_status(prog, fertilizer_frt_file)
 			hru_parm_db.Fertilizer_frt(os.path.join(self.__dir, fertilizer_frt_file), self.__version, self.__swat_version).write()
+			# SWAT+ opens these two by name (manure_orgmin_read.f90, manure_db_read.f90); graze.ops and
+			# manure applications look their fert names up in manure_db.frt.
+			hru_parm_db.Manure_om_frt(os.path.join(self.__dir, 'manure_om.frt'), self.__version, self.__swat_version).write()
+			hru_parm_db.Manure_db_frt(os.path.join(self.__dir, 'manure_db.frt'), self.__version, self.__swat_version).write()
 
 		prog += prog_step
 		tillage_til_file = files[2].strip()

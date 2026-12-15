@@ -5,7 +5,7 @@ from . import hru_parm_db
 
 class Graze_ops(base.BaseModel):
 	name = CharField(unique=True)
-	fert = ForeignKeyField(hru_parm_db.Fertilizer_frt, on_delete='CASCADE')
+	fert = ForeignKeyField(hru_parm_db.Manure_db_frt, on_delete='SET NULL', null=True)  # manure_db.frt name
 	bm_eat = DoubleField()
 	bm_tramp = DoubleField()
 	man_amt = DoubleField()

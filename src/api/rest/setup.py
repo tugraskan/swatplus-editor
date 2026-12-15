@@ -7,7 +7,7 @@ from playhouse.migrate import *
 from actions import import_gis, setup_project
 from actions.get_swatplus_check import GetSwatplusCheck
 from actions.get_swatplus_check_toolbox import GetSwatplusCheckToolbox
-from database.project import config, gis, climate, connect, simulation, regions, basin
+from database.project import config, gis, climate, connect, simulation, regions, basin, change
 from database.project.config import FILE_CIO_DEFAULT, FILE_CIO_USER_PROVIDED, FILE_CIO_NONE
 from database.output import check_toolbox
 from database import lib
@@ -228,6 +228,9 @@ def getRunSettings():
 
 		t = simulation.Time_sim.get_or_create_default()
 		time =  model_to_dict(t)
+
+		simulation.Print_prt_object.ensure_gwflow_cell()
+		change.Cal_parms_cal.ensure_model_names()
 
 		m = simulation.Print_prt.get()
 		if c.swat_last_run is None:

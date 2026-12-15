@@ -7,10 +7,9 @@ let table: any = {
 		{ key: "name", label: "Name" },
 		{
 			key: "fert",
-			label: "Fertilizer",
+			label: "Manure",
 			type: "object",
 			class: "text-right",
-			objectRoutePath: "/edit/db/fertilizer/edit/",
 		},
 		{ key: "bm_eat", label: "Bm_eat", class: "text-right", type: "number" },
 		{

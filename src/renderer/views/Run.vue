@@ -220,7 +220,8 @@
 				'gwflow_heat': 'Heat',
 				'gwflow_solute': 'Solute',
 				'gwflow_obs': 'Observations',
-				'gwflow_pump': 'Pumping'
+				'gwflow_cell': 'Cells',
+				'gwflow_pump': 'HRU Pumping (older models only)'
 			}
 		},
 		printConfig: {
@@ -235,7 +236,8 @@
 				'region_sd_cha',
 				'region_psc',
 				'basin_cha', 
-				'channel'
+				'channel',
+				'gwflow_pump'
 			],
 			hru: ['hru_wb', 'hru_nb', 'hru_ls', 'hru_pw'],
 			hru_lte: ['hru-lte_wb', 'hru-lte_nb', 'hru-lte_ls', 'hru-lte_pw'],

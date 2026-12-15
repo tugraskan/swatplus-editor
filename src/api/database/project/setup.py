@@ -2,7 +2,7 @@ from peewee import *
 from . import base, config, simulation, climate, link, channel, reservoir, dr, exco, recall, hydrology, routing_unit, aquifer, \
 	basin, hru_parm_db, structural, ops, decision_table, init, lum, soils, \
 	change, regions, hru, connect, gis, salts
-from database import lib, pesticide_layout
+from database import lib, pesticide_layout, manure_layout
 from database.datasets import base as datasets_base, definitions as dataset_defs, decision_table as dataset_dts
 import os, os.path
 from shutil import copyfile, copy
@@ -14,6 +14,7 @@ class SetupProjectDatabase():
 		base.db.init(project_db, pragmas={'journal_mode': 'off'})
 		if os.path.isfile(project_db):
 			pesticide_layout.ensure_columns(base.db)
+			manure_layout.ensure(project_db, datasets_db or manure_layout.project_reference(project_db))
 		if datasets_db:
 			datasets_base.db.init(datasets_db, pragmas={'journal_mode': 'off'})
 
@@ -64,6 +65,7 @@ class SetupProjectDatabase():
 		base.db.create_tables([aquifer.Initial_aqu, aquifer.Aquifer_aqu])
 		base.db.create_tables([hru_parm_db.Plants_plt, hru_parm_db.Fertilizer_frt, hru_parm_db.Tillage_til, hru_parm_db.Pesticide_pst, hru_parm_db.Pathogens_pth, hru_parm_db.Metals_mtl, hru_parm_db.Salts_slt, hru_parm_db.Urban_urb, hru_parm_db.Septic_sep, hru_parm_db.Snow_sno])
 		base.db.create_tables([structural.Septic_str, structural.Bmpuser_str, structural.Filterstrip_str, structural.Grassedww_str, structural.Tiledrain_str])
+		base.db.create_tables([hru_parm_db.Manure_om_frt, hru_parm_db.Manure_db_frt])
 		base.db.create_tables([ops.Graze_ops, ops.Harv_ops, ops.Irr_ops, ops.Chem_app_ops, ops.Fire_ops, ops.Sweep_ops])
 		base.db.create_tables([decision_table.D_table_dtl, decision_table.D_table_dtl_cond, decision_table.D_table_dtl_cond_alt, decision_table.D_table_dtl_act, decision_table.D_table_dtl_act_out])
 		base.db.create_tables([init.Plant_ini, init.Plant_ini_item, init.Om_water_ini, 
@@ -166,8 +168,15 @@ class SetupProjectDatabase():
 			if lum.Cons_prac_lum.select().count() < 1:
 				lib.copy_table('cons_prac_lum', datasets_db_name, project_db_name)
 
+			# graze_ops.fert_id refers to manure_db_frt IDs, so copy the manure tables with their IDs first.
+			if hru_parm_db.Manure_om_frt.select().count() < 1:
+				lib.copy_table('manure_om_frt', datasets_db_name, project_db_name, include_id=True)
+
+			if hru_parm_db.Manure_db_frt.select().count() < 1:
+				lib.copy_table('manure_db_frt', datasets_db_name, project_db_name, include_id=True)
+
 			if ops.Graze_ops.select().count() < 1:
-				lib.copy_table('graze_ops', datasets_db_name, project_db_name)
+				lib.copy_table('graze_ops', datasets_db_name, project_db_name, include_id=True)
 
 			if ops.Harv_ops.select().count() < 1:
 				lib.copy_table('harv_ops', datasets_db_name, project_db_name)

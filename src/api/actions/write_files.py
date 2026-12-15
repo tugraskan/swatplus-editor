@@ -4,9 +4,10 @@ from database.project import base as project_base
 from database.project.setup import SetupProjectDatabase
 from database.project.config import Project_config, WATER_ALLOCATION_INPUTS, FILE_CIO_USER_PROVIDED, FILE_CIO_NONE
 from database.project.config import File_cio as project_file_cio, File_cio_classification
-from database.project.basin import Codes_bsn
 from database.project.climate import Weather_file
 from database.project.salts import Salt_module
+from database.project.simulation import Print_prt_object
+from database.project.change import Cal_parms_cal
 
 from fileio import connect, exco, dr, recall, climate, channel, aquifer, hydrology, reservoir, hru, lum, soils, init, routing_unit, regions, salts, simulation, hru_parm_db, config, ops, structural, decision_table, basin, change, gwflow
 from helpers import utils
@@ -38,8 +39,8 @@ class WriteFiles(ExecutableApi):
 
 		try:
 			config = Project_config.get()
-			if Codes_bsn.select().where(Codes_bsn.event != 0).exists():
-				sys.exit('This Editor writes 58 plant columns. NAM projects with event enabled require 59.')
+			Print_prt_object.ensure_gwflow_cell()
+			Cal_parms_cal.ensure_model_names()
 			if plants_reference:
 				self.plants_reference = hru_parm_db.Plants_plt.read_reference(plants_reference)
 			else:
@@ -744,6 +745,10 @@ class WriteFiles(ExecutableApi):
 		if fertilizer_frt_file != NULL_FILE:
 			self.update_file_status(prog, fertilizer_frt_file)
 			hru_parm_db.Fertilizer_frt(os.path.join(self.__dir, fertilizer_frt_file), self.__version, self.__swat_version).write()
+			# SWAT+ opens these two by name (manure_orgmin_read.f90, manure_db_read.f90); graze.ops and
+			# manure applications look their fert names up in manure_db.frt.
+			hru_parm_db.Manure_om_frt(os.path.join(self.__dir, 'manure_om.frt'), self.__version, self.__swat_version).write()
+			hru_parm_db.Manure_db_frt(os.path.join(self.__dir, 'manure_db.frt'), self.__version, self.__swat_version).write()
 
 		prog += prog_step
 		tillage_til_file = files[2].strip()

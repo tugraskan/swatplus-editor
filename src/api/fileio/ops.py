@@ -7,7 +7,8 @@ from database.project import base as project_base
 from database.datasets import base as datasets_base
 from database import lib as db_lib
 
-from database.datasets.hru_parm_db import Fertilizer_frt
+from database.datasets import hru_parm_db as datasets_parmdb
+from database.project import hru_parm_db as project_parmdb
 
 
 class Graze_ops(BaseFileModel):
@@ -23,6 +24,7 @@ class Graze_ops(BaseFileModel):
 		:return:
 		"""
 		file = open(self.file_name, "r")
+		Manure_db_frt = project_parmdb.Manure_db_frt if database == 'project' else datasets_parmdb.Manure_db_frt
 
 		i = 1
 		data = []
@@ -31,22 +33,23 @@ class Graze_ops(BaseFileModel):
 				val = line.split()
 				self.check_cols(val, 7, 'graze.ops')
 
-				fert_name = val[1].strip().replace("-", "_")  # Replace '-' with '_' due to mismatch in files...
-				try:
-					fert = Fertilizer_frt.get(Fertilizer_frt.name == fert_name)
+				# graze.ops fert is a manure_db.frt name (SWAT+ mgt_read_grazeops.f90)
+				fert_name = val[1].strip()
+				fert = None
+				if fert_name.lower() != 'null':
+					fert = Manure_db_frt.get_or_none(Manure_db_frt.name == fert_name)
+					if fert is None:
+						raise ValueError("Could not find manure {fert_name} from graze.ops in manure_db.frt.".format(fert_name=fert_name))
 
-					d = {
-						'name': val[0].lower(),
-						'fert': fert.id,
-						'bm_eat': val[2],
-						'bm_tramp': val[3],
-						'man_amt': val[4],
-						'grz_bm_min': val[5],
-						'description': val[6]
-					}
-					data.append(d)
-				except Fertilizer_frt.DoesNotExist:
-					raise ValueError("Could not find matching fertilizer {fert_name} in database.".format(fert_name=fert_name))
+				data.append({
+					'name': val[0].lower(),
+					'fert': None if fert is None else fert.id,
+					'bm_eat': val[2],
+					'bm_tramp': val[3],
+					'man_amt': val[4],
+					'grz_bm_min': val[5],
+					'description': val[6]
+				})
 
 			i += 1
 

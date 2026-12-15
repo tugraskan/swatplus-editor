@@ -71,6 +71,31 @@ class Fertilizer_frt(base.BaseModel):
 	description = TextField(null=True)
 
 
+class Manure_om_frt(base.BaseModel):
+	"""manure_om.frt: manure organic matter and nutrient fractions."""
+	name = CharField(unique=True)
+	frac_water = DoubleField()
+	fcbn = DoubleField()
+	fminn = DoubleField()
+	fminp = DoubleField()
+	forgn = DoubleField()
+	forgp = DoubleField()
+	fnh3n = DoubleField()
+	description = TextField(null=True)
+
+
+class Manure_db_frt(base.BaseModel):
+	"""manure_db.frt: manure records; graze.ops and manure applications look them up by name."""
+	name = CharField(unique=True)
+	org_min = CharField()
+	pests = CharField(null=True)
+	paths = CharField(null=True)
+	hmets = CharField(null=True)
+	salts = CharField(null=True)
+	constit = CharField(null=True)
+	description = TextField(null=True)
+
+
 class Tillage_til(base.BaseModel):
 	name = CharField(unique=True)
 	mix_eff = DoubleField()

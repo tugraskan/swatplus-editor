@@ -93,6 +93,8 @@ types = {
 	"lhru": hru.Hru_lte_hru,
 
 	"fert": hru_parm_db.Fertilizer_frt,
+	"manure": hru_parm_db.Manure_db_frt,
+	"manure_om": hru_parm_db.Manure_om_frt,
 	"plant": hru_parm_db.Plants_plt,
 	"till": hru_parm_db.Tillage_til,
 	"snow": hru_parm_db.Snow_sno,

@@ -182,6 +182,39 @@ class Fertilizer_frt(BaseFileModel):
 		self.write_default_table(db.Fertilizer_frt, True)
 
 
+class Manure_om_frt(BaseFileModel):
+	"""manure_om.frt, read by SWAT+ manure_orgmin_read.f90 (opened by name, not listed in file.cio)."""
+	def __init__(self, file_name, version=None, swat_version=None):
+		self.file_name = file_name
+		self.version = version
+		self.swat_version = swat_version
+
+	def read(self, database='project'):
+		if database == 'project':
+			self.read_default_table(project_parmdb.Manure_om_frt, project_base.db, 0, ignore_id_col=True)
+		else:
+			self.read_default_table(datasets_parmdb.Manure_om_frt, datasets_base.db, 0, ignore_id_col=True)
+
+	def write(self):
+		self.write_default_table(db.Manure_om_frt, True)
+
+
+class Manure_db_frt(BaseFileModel):
+	"""manure_db.frt, read by SWAT+ manure_db_read.f90 (opened by name, not listed in file.cio)."""
+	def __init__(self, file_name, version=None, swat_version=None):
+		self.file_name = file_name
+		self.version = version
+		self.swat_version = swat_version
+
+	def read(self, database='project'):
+		if database == 'project':
+			self.read_default_table(project_parmdb.Manure_db_frt, project_base.db, 0, ignore_id_col=True)
+		else:
+			self.read_default_table(datasets_parmdb.Manure_db_frt, datasets_base.db, 0, ignore_id_col=True)
+
+	def write(self):
+		self.write_default_table(db.Manure_db_frt, True)
+
 class Tillage_til(BaseFileModel):
 	def __init__(self, file_name, version=None, swat_version=None):
 		self.file_name = file_name

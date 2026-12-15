@@ -39,6 +39,7 @@ class SetupDatasetsDatabase():
 		base.db.create_tables([hru_parm_db.Plants_plt, hru_parm_db.Fertilizer_frt, hru_parm_db.Tillage_til, hru_parm_db.Pesticide_pst, hru_parm_db.Pathogens_pth, hru_parm_db.Urban_urb, hru_parm_db.Septic_sep, hru_parm_db.Snow_sno, soils.Soil, soils.Soil_layer, soils.Soils_lte_sol, climate.Wgn, climate.Wgn_mon])
 		base.db.create_tables([basin.Codes_bsn, basin.Parameters_bsn])
 		base.db.create_tables([decision_table.D_table_dtl, decision_table.D_table_dtl_cond, decision_table.D_table_dtl_cond_alt, decision_table.D_table_dtl_act, decision_table.D_table_dtl_act_out])
+		base.db.create_tables([hru_parm_db.Manure_om_frt, hru_parm_db.Manure_db_frt])
 		base.db.create_tables([ops.Graze_ops, ops.Harv_ops, ops.Fire_ops, ops.Irr_ops, ops.Sweep_ops, ops.Chem_app_ops])
 		base.db.create_tables([structural.Bmpuser_str, structural.Filterstrip_str, structural.Grassedww_str, structural.Septic_str, structural.Tiledrain_str])
 		base.db.create_tables([lum.Cntable_lum, lum.Ovn_table_lum, lum.Cons_prac_lum, lum.Management_sch, lum.Management_sch_auto, lum.Management_sch_op, lum.Landuse_lum])
@@ -153,6 +154,12 @@ class SetupDatasetsDatabase():
 			if lum.Cons_prac_lum.select().count() < 1:
 				files_lum.Cons_prac_lum(source_data_path + 'cons_practice.lum').read('datasets')
 			
+			if hru_parm_db.Manure_om_frt.select().count() < 1:
+				files_parmdb.Manure_om_frt(source_data_path + 'manure_om.frt').read('datasets')
+
+			if hru_parm_db.Manure_db_frt.select().count() < 1:
+				files_parmdb.Manure_db_frt(source_data_path + 'manure_db.frt').read('datasets')
+
 			if ops.Graze_ops.select().count() < 1:
 				files_ops.Graze_ops(source_data_path + 'graze.ops').read('datasets')
 			

@@ -88,7 +88,8 @@ class Gwflow_files(BaseFileModel):
 			self.write_pumpex()
 		else:
 			self._remove_if_exists('pumpex.gw')
-		self.write_hru_pump_observe()
+		# SWAT+ no longer reads hru_pump.gw; clear one left by an older export.
+		self._remove_if_exists('hru_pump.gw')
 		self.write_tvheads()
 		self.write_sw_group()
 		self.write_ponds()
@@ -373,17 +374,6 @@ class Gwflow_files(BaseFileModel):
 				f.write('{:>12}{:>10}{:>12.2f}{:>10}{:>10}{:>10}{:>10}\n'.format(
 					'cell' + str(r.cell_id_id).zfill(pad), r.cell_id_id, r.rate_m3day,
 					r.start_year, r.start_day, r.end_year, r.end_day))
-
-	def write_hru_pump_observe(self):
-		rows = list(gwflow.Gwflow_hru_pump_obs.select().order_by(gwflow.Gwflow_hru_pump_obs.hru_id))
-		if not rows:
-			self._remove_if_exists('hru_pump.gw')
-			return
-		hru_idx = IndexHelper(connect.Hru_con).get()
-		with self._open_with_meta('hru_pump.gw') as f:
-			f.write('{}\n'.format(len(rows)))
-			for r in rows:
-				f.write('{:>10}\n'.format(hru_idx.get(r.hru_id, r.hru_id)))
 
 	def write_tvheads(self):
 		rows = list(gwflow.Gwflow_tvhead.select().order_by(

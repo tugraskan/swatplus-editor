@@ -2,6 +2,10 @@ from peewee import *
 from .base import BaseModel
 
 
+# print.prt row that turns on the gwflow_cell_wb/heat/sol output files (SWAT+ dev from 9ad57fe).
+GWFLOW_CELL = 'gwflow_cell'
+
+
 class Time_sim(BaseModel):
 	day_start = IntegerField()
 	yrc_start = IntegerField()
@@ -55,6 +59,16 @@ class Print_prt_object(BaseModel):
 	monthly = BooleanField()
 	yearly = BooleanField()
 	avann = BooleanField()
+
+	@classmethod
+	def ensure_gwflow_cell(cls):
+		"""Add the print.prt gwflow_cell row (read by SWAT+ from 9ad57fee) to existing projects, all flags off."""
+		if not cls.table_exists() or cls.select().where(cls.name == GWFLOW_CELL).exists():
+			return
+		prt = Print_prt.select().order_by(Print_prt.id).first()
+		if prt is None:
+			return
+		cls.create(print_prt=prt, name=GWFLOW_CELL, daily=False, monthly=False, yearly=False, avann=False)
 
 
 class Object_prt(BaseModel):

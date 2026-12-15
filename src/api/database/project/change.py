@@ -3,12 +3,38 @@ from . import base
 from database import lib as db_lib
 
 
+# Old cal_parms.cal name -> the row SWAT+ now accepts in its place (cal_parm_select.f90).
+CAL_PARMS_RENAMED = {
+	'usle_c': {'name': 'lmf_mat', 'obj_typ': 'plt', 'abs_min': 0, 'abs_max': 1, 'units': None},
+	'bank_exp': {'name': 'w_yr', 'obj_typ': 'rte', 'abs_min': 0, 'abs_max': 0.1, 'units': None},
+}
+
+
 class Cal_parms_cal(base.BaseModel):
 	name = CharField()
 	obj_typ = CharField()
 	abs_min = DoubleField()
 	abs_max = DoubleField()
 	units = CharField(null=True)
+
+	@classmethod
+	def ensure_model_names(cls):
+		"""Match cal_parms.cal to the parameter names SWAT+ cal_parm_select accepts.
+
+		SWAT+ replaced usle_c with lmf_mat and bank_exp with w_yr. Add the new rows
+		(ranges from the authoritative reference database) and drop the old ones unless
+		a calibration.cal row still uses them, so no user calibration is deleted.
+		"""
+		if not cls.table_exists():
+			return
+		with base.db.atomic():
+			for old_name, row in CAL_PARMS_RENAMED.items():
+				if not cls.select().where(cls.name == row['name']).exists():
+					cls.create(**row)
+				old = cls.get_or_none(cls.name == old_name)
+				if old is not None and not (Calibration_cal.table_exists() and
+											Calibration_cal.select().where(Calibration_cal.cal_parm == old.id).exists()):
+					old.delete_instance()
 
 
 class Calibration_cal(base.BaseModel):
